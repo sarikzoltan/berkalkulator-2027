@@ -234,9 +234,9 @@ td.up{color:var(--green)}
 .mem .note{font-size:13px;color:var(--mute);padding:0 14px 12px;margin:0}
 @media(max-width:900px){.mem .hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mem .hd .x{grid-column:2;justify-self:end;grid-row:1}.mem .hd .nm{grid-column:1/2}.mem .rs{grid-template-columns:repeat(2,minmax(0,1fr))}.mem .rs .tg{grid-column:1/-1}.mem .bd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--mute)}
-.tot{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 16px;font-size:14px;align-items:center}
-.tot span{display:block;font-size:12px;color:var(--mute)}.tot b{white-space:nowrap}
-@media(max-width:900px){.tot{grid-template-columns:repeat(2,minmax(0,1fr))}.tot>div:first-child{grid-column:1/-1}}
+.ttot{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 16px;font-size:14px;align-items:center}
+.ttot span{display:block;font-size:12px;color:var(--mute)}.ttot b{white-space:nowrap}
+@media(max-width:900px){.ttot{grid-template-columns:repeat(2,minmax(0,1fr))}.ttot>div:first-child{grid-column:1/-1}}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--field);white-space:nowrap}
 .tag.on{background:var(--mint);color:#0b0b0b}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
@@ -523,7 +523,7 @@ function renderTeam(){
     </details>
     ${t.warn.length?`<p class="note">${t.warn.map(esc).join('<br>')}</p>`:''}
     </article>`}).join('');
-  $('teamTot').innerHTML=rows.length?`<div class="tot"><div><b>Összesen (${rows.length} fő)</b></div><div><span>Nettó normál → javasolt</span><b>${ft(tn)}</b> → <b>${ft(tb)}</b></div><div><span>Bérköltség normál → javasolt</span><b>${ft(cn)}</b> → <b>${ft(cb)}</b></div><div><span>Megtakarítás / hó</span><b>${ft(cn-cb)}</b></div><div><span>Nettó változás / hó</span><b>${sft(tb-tn)}</b></div></div>`:'';
+  $('teamTot').innerHTML=rows.length?`<div class="ttot"><div><b>Összesen (${rows.length} fő)</b></div><div><span>Nettó normál → javasolt</span><b>${ft(tn)}</b> → <b>${ft(tb)}</b></div><div><span>Bérköltség normál → javasolt</span><b>${ft(cn)}</b> → <b>${ft(cb)}</b></div><div><span>Megtakarítás / hó</span><b>${ft(cn-cb)}</b></div><div><span>Nettó változás / hó</span><b>${sft(tb-tn)}</b></div></div>`:'';
   $('sum').innerHTML=`<div><b>${ft(cn)}</b><span>havi bérköltség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi bérköltség javasolt módokkal</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:'');
   try{localStorage.setItem('berkalk2027team2',JSON.stringify(rows))}catch(e){}
 }
