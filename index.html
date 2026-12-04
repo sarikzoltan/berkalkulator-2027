@@ -297,6 +297,15 @@ td.up{color:var(--green)}
       <div class="sub" id="kSzepBox"><div class="f"><label for="kSzepAmt">SZÉP-kártya éves összege (Ft)</label><input id="kSzepAmt" type="number" min="0" step="10000" value="570000"><p class="hint">28%-os közteher (15% szja + 13% szocho) a munkáltatónál; a 2025–2026-os keret (450 000 + 120 000 Ft Aktív Magyarok zseb), 2027-re változatlannak feltételezve.</p></div></div>
     </div>
     <div class="card">
+      <h3>Évek óta a cégben lévő pénz</h3>
+      <div class="row2">
+        <div class="f"><label for="kT">Kivenni kívánt eredménytartalék (Ft)</label><input id="kT" type="number" min="0" step="100000" value="0"><p class="hint">A korábbi évek adózott eredményéből felhalmozott, szabad eredménytartalék.</p></div>
+        <div class="f"><label for="kTsrc">Melyik időszakban keletkezett?</label><select id="kTsrc"><option value="tao">Társasági adós években (az adót már megfizették)</option><option value="kiva">KIVA-s években (kifizetéskor 10% KIVA)</option></select><p class="hint">A KIVA-alanyiság előtti, TAO-s években képzett tartalékból fizetett osztalék KIVA-s cégnél sem növeli a KIVA alapját.</p></div>
+        <div class="f"><label for="kL">Tagi kölcsön, amelyet a tulajdonos adott a cégnek (Ft)</label><input id="kL" type="number" min="0" step="100000" value="0"><p class="hint">Visszafizetése nem jövedelem, adómentes.</p></div>
+        <div class="f"><label for="kN">Hány év alatt venné ki?</label><select id="kN"><option value="0">A legjobb ütemezést keresse</option><option value="1">1 év (2027)</option><option value="2">2 év</option><option value="3">3 év</option><option value="4">4 év</option><option value="5">5 év</option></select></div>
+      </div>
+    </div>
+    <div class="card">
       <h3>Egyéni vállalkozóként számlázhat-e a cégnek?</h3>
       <label class="chk"><input type="checkbox" id="kKata"><span>Új KATA (2027-től)<small>A cégtől kapott bevétel 15%-a kiegészítő adó, amelybe a tételes adó beszámít; 22 millió Ft felett 40%.</small></span></label>
       <div class="sub" id="kKataBox" hidden>
@@ -322,6 +331,13 @@ td.up{color:var(--green)}
       <div id="kWarn"></div>
     </div>
     <div class="scroll"><table class="sc" id="kTbl"><thead><tr><th>Megoldás</th><th class="n">Tulajdonosnál marad / év</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
+    <div id="kRet" hidden style="margin-top:22px">
+      <h3 style="font-size:20px;margin:0 0 6px">A felhalmozott pénz kivétele</h3>
+      <p class="hint" id="kRetLead" style="margin:0 0 6px"></p>
+      <div class="scroll"><table class="sc" id="kRetTbl"><thead><tr><th>Ütemezés</th><th class="n">Tulajdonosnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
+      <ul class="plan" id="kRetPlan" style="font-size:14px"></ul>
+      <p class="hint">A korábbi évek tartalékát bérként vagy számlaként kifizetve az idei évben veszteség keletkezik, ami csak a jövőbeli nyereséggel szemben számolható el (elhatárolt veszteség); ezért a felhalmozott pénzt jellemzően osztalékként, illetve tagi kölcsön visszafizetéseként érdemes kivenni. Ugyanígy adózik a végelszámoláskor kapott likvidációs osztalék; jegyzett tőke leszállításakor a tulajdonos szerzési értékét meghaladó rész adóköteles. A több évre elosztott kivételnél a 2027-es minimálbérrel és változatlan egyéb jövedelemmel számol.</p>
+    </div>
     <p class="hint">Éves, egyszerűsített számítás: az osztalékot ugyanabból az évi nyereségből veszi fel, a családi és más szja-kedvezményeket nem számolja, a bér munkaviszonyban (ügyvezetői munkaszerződéssel) jár. Az adójóváírás a más munkáltatónál kapott bérrel együtt, éves szinten számolva.</p>
   </div>
   </div>
@@ -625,7 +641,7 @@ setDir(dir);renderTeam();
 const $=id=>document.getElementById(id);const r=Math.round;
 const nf=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0});const ft=n=>nf.format(r(n))+' Ft';
 const pct=n=>(n*100).toLocaleString('hu-HU',{maximumFractionDigits:1})+'%';
-const KIDS=['kP','kMode','kSzho','kOther','kJob','kSzep','kSzepAmt','kKata','kKataOther','kKataPriv','kAtal','kKh','kAtalOther'];
+const KIDS=['kP','kMode','kSzho','kOther','kJob','kSzep','kSzepAmt','kKata','kKataOther','kKataPriv','kAtal','kKh','kAtalOther','kT','kTsrc','kL','kN'];
 function kread(){const o={};KIDS.forEach(i=>{const e=$(i);o[i]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:Math.max(0,+e.value||0)});o.mw=+$('mw').value||347000;return o}
 const jovM=(b,MW)=>Math.max(0,.06*Math.min(b,MW)-.06*Math.max(0,b-MW));
 function kataTax(comp,priv,mell){const T=12*(mell?50000:100000);if(comp+priv<=0)return 0;const room=Math.max(0,22e6-priv);const cin=Math.min(comp,room);const over=Math.max(0,comp+priv-22e6);return T+Math.max(0,.15*cin-T)+.4*over}
@@ -648,9 +664,10 @@ function scen(o,W,S,I,typ){
   const cap=Math.max(0,24*MW-o.kOther-jBase-J);
   const szjaD=.15*D,szD=.13*Math.min(D,cap);
   const net=wA-szjaW-jar+S+D-szjaD-szD+I-invTax;
-  return {W,S,I,typ,D,net,tax:P-net,cTax,szjaW,jar,szjaD,szD,invTax,wA}
+  const capLeft=Math.max(0,cap-D),E=o._E||0,retSz=.13*Math.min(E,capLeft);
+  return {W,S,I,typ,D,net,tax:P-net,cTax,szjaW,jar,szjaD,szD,invTax,wA,capLeft,score:net-retSz}
 }
-function best(o,Ws,Is,typs,Ss){let b=null;for(const W of Ws)for(const S of Ss)for(const t of typs)for(const I of (t?Is:[0])){const x=scen(o,W,S,I,t);if(x&&(!b||x.net>b.net+.5))b=x}return b}
+function best(o,Ws,Is,typs,Ss){let b=null;for(const W of Ws)for(const S of Ss)for(const t of typs)for(const I of (t?Is:[0])){const x=scen(o,W,S,I,t);if(x&&(!b||x.score>b.score+.5))b=x}return b}
 const rng=(a,b,s)=>{const v=[];for(let x=a;x<=b+1e-9;x+=s)v.push(r(x));return v};
 function kataMax(o){const ok=o.kKataOther;return Math.max(0,Math.min(o.kP,ok-1,22e6))}// <50%: I<O
 function atalMax(o){return Math.max(0,Math.min(o.kP,41.64e6-o.kAtalOther))}
@@ -668,9 +685,9 @@ function solveAll(o){
   const typs=[''];if(o.kKata&&kataMax(o)>0)typs.push('kata');if(o.kAtal)typs.push('atal');
   const Imax=Math.max(o.kKata?kataMax(o):0,o.kAtal?atalMax(o):0);
   if(typs.length>1||Sopt.length>1){const Wc=[0,...rng(50000,Math.min(Wmax,1.5e6),50000)];const Ic=rng(0,Imax,250000).concat([Imax]);
-    let c=null;for(const t of typs){const Is=t==='kata'?Ic.filter(i=>i<=kataMax(o)).concat([kataMax(o)]):t==='atal'?Ic.filter(i=>i<=atalMax(o)).concat([atalMax(o)]):[0];const x=best(o,Wc,Is,[t],Sopt);if(x&&(!c||x.net>c.net))c=x}
+    let c=null;for(const t of typs){const Is=t==='kata'?Ic.filter(i=>i<=kataMax(o)).concat([kataMax(o)]):t==='atal'?Ic.filter(i=>i<=atalMax(o)).concat([atalMax(o)]):[0];const x=best(o,Wc,Is,[t],Sopt);if(x&&(!c||x.score>c.score))c=x}
     if(c){const lo=Math.max(0,c.W-50000);c=best(o,[0,...rng(Math.max(1000,lo),c.W+50000,2000)],c.typ?rng(Math.max(0,c.I-250000),c.I+250000,10000).filter(i=>i<=(c.typ==='kata'?kataMax(o):atalMax(o))):[0],[c.typ],Sopt)||c}
-    for(const s of out)if(s.x&&(!c||s.x.net>c.net))c=s.x;
+    for(const s of out)if(s.x&&(!c||s.x.score>c.score))c=s.x;
     out.push({k:'combo',name:'Legjobb kombináció',x:c})}
   return out;
 }
@@ -682,14 +699,32 @@ function describe(x,o){const L=[];
   L.push(['A cég közterhe (TAO/KIVA, szocho, szakképzési)',ft(x.cTax)]);
   L.push(['A tulajdonos közterhe (szja, járulék, szocho, KATA/átalányadó)',ft(x.tax-x.cTax)]);
   return L}
+function retained(o,capY1){
+  const MW=o.mw,T=o.kT,L=o.kL;if(T<=0&&L<=0)return null;
+  const capBase=Math.max(0,24*MW-o.kOther);
+  const kivaEra=o.kTsrc==='kiva';
+  const one=N=>{const Dtot=kivaEra?T/1.10:T;const per=Dtot/N;let szja=0,sz=0;const yrs=[];
+    for(let k=1;k<=N;k++){const cap=k===1?capY1:capBase;const a=.15*per,b=.13*Math.min(per,cap);szja+=a;sz+=b;yrs.push({k,per,szja:a,sz:b})}
+    const kiva=kivaEra?.10*Dtot:0;const net=Dtot-szja-sz+L;return {N,Dtot,szja,sz,kiva,net,tax:T+L-net,yrs}};
+  const all=[1,2,3,4,5].map(one);const bestN=all.reduce((a,b)=>b.net>a.net+.5?b:a);
+  return {all,bestN,capY1,capBase}
+}
 let kt=0;
 function krender(){
   const o=kread();try{localStorage.setItem('berkalk2027kivet',JSON.stringify(o))}catch(e){}
   $('kSzepBox').hidden=!o.kSzep;$('kKataBox').hidden=!o.kKata;$('kAtalBox').hidden=!o.kAtal;$('kSzho').disabled=o.kMode==='kiva';
-  const res=solveAll(o);const ok=res.filter(s=>s.x);const top=ok.reduce((a,b)=>!a||b.x.net>a.x.net+.5?b:a,null);
-  if(!top||o.kP<=0){$('kBestNet').textContent='–';$('kBestName').textContent='Adja meg a cég nyereségét.';$('kBestRate').textContent='';$('kPlan').innerHTML='';$('kTbl').tBodies[0].innerHTML='';$('kWarn').innerHTML='';return}
+  {const N=+o.kN||1;const Dt=o.kTsrc==='kiva'?o.kT/1.10:o.kT;o._E=Dt/N}
+  const res=solveAll(o);const ok=res.filter(s=>s.x);const top=ok.reduce((a,b)=>!a||b.x.score>a.x.score+.5?b:a,null);
+  {const capY1=top&&o.kP>0?top.x.capLeft:Math.max(0,24*o.mw-o.kOther);const R=retained(o,capY1);$('kRet').hidden=!R;
+   if(R){const sel=+o.kN?R.all[+o.kN-1]:R.bestN;const mxr=Math.max(...R.all.map(x=>x.net));
+    $('kRetLead').textContent=`${ft(o.kT)} eredménytartalék${o.kL?` és ${ft(o.kL)} tagi kölcsön`:''}: osztalékként 15% szja, a szocho-plafonig 13% szocho${o.kTsrc==='kiva'?', a cégnél 10% KIVA':''}. 2027-ben az idei kifizetések után ${ft(R.capY1)} szocho-plafon marad, a további években ${ft(R.capBase)}.`;
+    $('kRetTbl').tBodies[0].innerHTML=R.all.map(x=>`<tr class="${x===sel?'best':''}"><td><b>${x.N===1?'Egy összegben, 2027-ben':x.N+' év alatt egyenlő részletekben'}</b><small>évente ${ft(x.Dtot/x.N)} osztalék${o.kL?' · tagi kölcsön: '+ft(o.kL):''}</small><div class="bar2" style="width:${Math.max(2,x.net/mxr*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b><small>${x.net===mxr?'legjobb':ft(x.net-mxr)}</small></td><td class="n">${ft(x.tax)}<small>${o.kT+o.kL>0?pct(x.tax/(o.kT+o.kL)):''}</small></td></tr>`).join('');
+    const L=[];if(o.kL)L.push(['Tagi kölcsön visszafizetése (adómentes)',ft(o.kL)]);L.push(['Osztalék a tartalékból (bruttó)',ft(sel.Dtot)]);if(sel.kiva)L.push(['KIVA a cégnél (10%)',ft(sel.kiva)]);L.push(['Szja (15%)',ft(sel.szja)]);L.push(['Szocho (13%, plafonig)',ft(sel.sz)]);L.push([`Tulajdonosnál marad (${sel.N===1?'2027-ben':sel.N+' év alatt'})`,ft(sel.net)]);
+    if(top&&o.kP>0)L.push(['Együtt az idei nyereség kivételével',ft(sel.net+top.x.net)]);
+    $('kRetPlan').innerHTML=L.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}}
+  if(!top||o.kP<=0){$('kBestNet').textContent='–';$('kBestName').textContent='Idei nyereség nélkül – lent a felhalmozott pénz kivétele.';$('kBestRate').textContent='';$('kPlan').innerHTML='';$('kTbl').tBodies[0].innerHTML='';$('kWarn').innerHTML='';return}
   const mx=top.x.net;
-  $('kBestName').textContent=top.name;$('kBestNet').innerHTML=nf.format(r(mx))+'<small> Ft / év</small>';
+  $('kBestName').textContent=top.name+(o._E>0?' (a felhalmozott pénz kivételével együtt optimalizálva)':'');$('kBestNet').innerHTML=nf.format(r(mx))+'<small> Ft / év</small>';
   $('kBestRate').textContent=`a ${ft(o.kP)} nyereségből ${pct(mx/o.kP)} marad a tulajdonosnál, a közteher ${pct(1-mx/o.kP)}`;
   $('kPlan').innerHTML=describe(top.x,o).map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
   $('kTbl').tBodies[0].innerHTML=res.map(s=>{if(!s.x)return `<tr class="na"><td>${s.name}<small>${s.why||'Ezekkel a beállításokkal nem számolható.'}</small></td><td class="n">–</td><td class="n">–</td></tr>`;
