@@ -34,7 +34,7 @@ h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin:0 0 14px;font-weight:
 </style>
 <header class="band top"><div class="wrap">
 <h1>Bérkalkulátor 2027</h1>
-<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#szabalyok">Szabályok</a></nav>
+<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#kivet">Pénzkivétel a cégből</a><a href="#szabalyok">Szabályok</a></nav>
 </div></header>
 
 <style>
@@ -262,6 +262,71 @@ td.up{color:var(--green)}
 .band.alt{background:var(--field)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}}
 </style>
+<style>
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.kv{grid-template-columns:minmax(0,1fr)}}
+.kvres .mint .netto{font-size:clamp(36px,5.4vw,58px)}
+.sc{width:100%;border-collapse:collapse;font-size:14px;margin-top:16px}
+.sc td,.sc th{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.sc tr.best td{background:color-mix(in srgb,var(--mint) 45%,transparent)}
+.sc tr.na td{color:var(--mute)}
+.sc .bar2{height:8px;border-radius:4px;background:var(--green);margin-top:6px}
+.sc small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.plan{margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.plan li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1.5px solid #0b0b0b33}
+.plan li b{white-space:nowrap}
+</style>
+<section class="band" id="kivet" style="padding-top:0"><div class="wrap">
+  <h2>Pénzkivétel a cégből 2027-ben: osztalék, bér, KATA vagy átalányadó?</h2>
+  <p style="max-width:74ch;margin:0 0 16px">Adja meg, mekkora nyereség keletkezik a cégben a tulajdonosnak járó kifizetések előtt. A kalkulátor összeveti, mennyi marad a tulajdonosnál osztalékként, bérként, KATA-s vagy átalányadós számlával, SZÉP-kártyával, illetve ezek legjobb kombinációjával – a 2027-es szabályok szerint, éves szinten.</p>
+  <div class="kv">
+  <form id="kform" autocomplete="off" onsubmit="return false">
+    <div class="card">
+      <h3>A cég</h3>
+      <div class="row2">
+        <div class="f"><label for="kP">Adózás előtti eredmény a tulajdonosi kifizetések előtt (Ft/év)</label><input id="kP" type="number" min="0" step="100000" value="12000000"><p class="hint">Ebből fizetné a bért, a számlát és az osztalékot.</p></div>
+        <div class="f"><label for="kMode">Adózási mód</label><select id="kMode"><option value="tao">Társasági adó (9%)</option><option value="kiva">KIVA (10%)</option></select><p class="hint">KIVA-nál a bérek és az osztalék után 10% KIVA, szocho és szakképzési hozzájárulás nélkül.</p></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="kSzho" checked><span>Szakképzési hozzájárulás 1,5% (TAO-s cégnél)</span></label>
+    </div>
+    <div class="card">
+      <h3>A tulajdonos</h3>
+      <div class="f"><label for="kOther">Egyéb éves bérjövedelme más munkáltatótól (Ft/év)</label><input id="kOther" type="number" min="0" step="100000" value="0"><p class="hint">Beszámít az osztalék szocho-plafonjába (2027: 8 328 000 Ft) és az adójóváírás éves elszámolásába.</p></div>
+      <label class="chk"><input type="checkbox" id="kJob"><span>Máshol legalább heti 36 órás munkaviszonyban áll<small>Ekkor KATA-ban és átalányadóban mellékállású: nincs minimális járulék, KATA tételes adó 50 000 Ft/hó.</small></span></label>
+      <label class="chk"><input type="checkbox" id="kSzep" checked><span>SZÉP-kártya béren kívüli juttatásként, ha a cégnél munkaviszonyban áll</span></label>
+      <div class="sub" id="kSzepBox"><div class="f"><label for="kSzepAmt">SZÉP-kártya éves összege (Ft)</label><input id="kSzepAmt" type="number" min="0" step="10000" value="570000"><p class="hint">28%-os közteher (15% szja + 13% szocho) a munkáltatónál; a 2025–2026-os keret (450 000 + 120 000 Ft Aktív Magyarok zseb), 2027-re változatlannak feltételezve.</p></div></div>
+    </div>
+    <div class="card">
+      <h3>Egyéni vállalkozóként számlázhat-e a cégnek?</h3>
+      <label class="chk"><input type="checkbox" id="kKata"><span>Új KATA (2027-től)<small>A cégtől kapott bevétel 15%-a kiegészítő adó, amelybe a tételes adó beszámít; 22 millió Ft felett 40%.</small></span></label>
+      <div class="sub" id="kKataBox" hidden>
+        <div class="f"><label for="kKataOther">KATA-bevétel más megrendelőktől (Ft/év)</label><input id="kKataOther" type="number" min="0" step="100000" value="0"><p class="hint">Ha a bevétel legalább fele ugyanattól a cégtől (és kapcsolt vállalkozásaitól) származik, a KATA az év végén megszűnik – ezért a saját cégnek számlázott összeg ennél kevesebb lehet.</p></div>
+        <label class="chk"><input type="checkbox" id="kKataPriv"><span>A többi megrendelő magánszemély<small>Magánszemélytől kapott bevétel után nincs 15%-os kiegészítő adó.</small></span></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="kAtal"><span>Átalányadózó egyéni vállalkozó</span></label>
+      <div class="sub" id="kAtalBox" hidden>
+        <div class="row2">
+          <div class="f"><label for="kKh">Költséghányad</label><select id="kKh"><option value="0.45">45% – általános (2027)</option><option value="0.8">80%</option><option value="0.9">90%</option></select></div>
+          <div class="f"><label for="kAtalOther">Átalányadós bevétel más ügyfelektől (Ft/év)</label><input id="kAtalOther" type="number" min="0" step="100000" value="0"></div>
+        </div>
+      </div>
+    </div>
+  </form>
+  <div class="kvres" aria-live="polite">
+    <div class="mint">
+      <div class="lbl">Legjobb megoldás</div>
+      <div class="lbl" id="kBestName" style="font-size:18px;margin-top:4px"></div>
+      <div class="netto num" id="kBestNet">–</div>
+      <div class="lbl" id="kBestRate" style="font-weight:500"></div>
+      <ul class="plan" id="kPlan"></ul>
+      <div id="kWarn"></div>
+    </div>
+    <div class="scroll"><table class="sc" id="kTbl"><thead><tr><th>Megoldás</th><th class="n">Tulajdonosnál marad / év</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint">Éves, egyszerűsített számítás: az osztalékot ugyanabból az évi nyereségből veszi fel, a családi és más szja-kedvezményeket nem számolja, a bér munkaviszonyban (ügyvezetői munkaszerződéssel) jár. Az adójóváírás a más munkáltatónál kapott bérrel együtt, éves szinten számolva.</p>
+  </div>
+  </div>
+</div></section>
+
 <section class="band alt" id="szabalyok"><div class="wrap rules">
   <div>
     <h2>2027 és 2026 szabályai</h2>
@@ -281,6 +346,10 @@ td.up{color:var(--green)}
       <tr><td>EKHO</td><td>15% (9,5%), évi 60 M Ft – sportolóknak is</td><td>15% (9,5%), sportolóknak 500 M Ft</td></tr>
       <tr><td>Megbízás: biztosítási küszöb</td><td>104 100 Ft jövedelem</td><td>96 840 Ft jövedelem</td></tr>
       <tr><td>Szocho-kedv. havi maximuma (100% / 50%)</td><td>45 110 / 22 555 Ft</td><td>41 964 / 20 982 Ft</td></tr>
+      <tr><td>Osztalék</td><td>15% szja + 13% szocho 8 328 000 Ft-ig (24× minimálbér, a bérrel együtt)</td><td>15% + 13% 7 747 200 Ft-ig</td></tr>
+      <tr><td>Társasági adó / KIVA</td><td>9% / 10%</td><td>9% / 10%</td></tr>
+      <tr><td>KATA</td><td>új KATA: 100 000 Ft/hó (mellékállásban 50 000), 22 M Ft keret, cégtől kapott bevétel után 15% kiegészítő adó, keret felett 40%</td><td>50 000 Ft/hó, 18 M Ft keret, cégnek nem számlázhat</td></tr>
+      <tr><td>Átalányadó</td><td>45% ált. költséghányad, 2 082 000 Ft adómentes jövedelem</td><td>45%, 1 936 800 Ft</td></tr>
     </tbody></table>
   </div>
   <div>
@@ -294,7 +363,7 @@ td.up{color:var(--green)}
       <li>Nettóból bruttó: a kalkulátor megkeresi azt a legkisebb bruttót, amelynél a nettó eléri a megadott összeget.</li>
       <li>Havi számítás; az adójóváírás és az anyák kedvezménye év végén a jogosultsági hónapok alapján, éves szinten számolódik el, így több foglalkoztató vagy év végi jutalom esetén eltérés lehet.</li>
     </ul>
-    <p class="src">Jogszabályok: 2026. évi LXXVII. törvény (adójóváírás, családi kedvezmények; MK 2026/183., kihirdetve 2026. nov. 30.); 2026. évi LXXX. törvény; 1995. évi CXVII. törvény (Szja tv.); 2005. évi CXX. törvény (Ekho tv.); 2018. évi LII. törvény (Szocho tv.). Minimálbér 2027. január 1-jétől: bruttó 347 000 Ft (+7,5%), garantált bérminimum: bruttó 396 000 Ft (+6,1%) – a 2026. november 26-án aláírt VKF-megállapodás szerint. Tájékoztató számítás, nem adótanácsadás.</p>
+    <p class="src">Jogszabályok: 2026. évi LXXVII. törvény (adójóváírás, családi kedvezmények; MK 2026/183., kihirdetve 2026. nov. 30.); 2026. évi LXXX. törvény; 1995. évi CXVII. törvény (Szja tv.); 2005. évi CXX. törvény (Ekho tv.); 2018. évi LII. törvény (Szocho tv.); az új KATA-ról és a 2027-es adócsomagról szóló, 2026. november 30-án kihirdetett törvények. Minimálbér 2027. január 1-jétől: bruttó 347 000 Ft (+7,5%), garantált bérminimum: bruttó 396 000 Ft (+6,1%) – a 2026. november 26-án aláírt VKF-megállapodás szerint. Tájékoztató számítás, nem adótanácsadás.</p>
   </div>
 </div></section>
 
@@ -548,6 +617,96 @@ $('jog').addEventListener('change',()=>{if($('jog').value==='ny')$('erate').valu
 $('form').addEventListener('input',()=>{render();schedTeam()});$('form').addEventListener('change',()=>{render();schedTeam()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('gross').value=b.dataset.v;render()});
 setDir(dir);renderTeam();
+}
+</script>
+<script>
+/* ---- Pénzkivétel-optimalizáló ---- */
+{
+const $=id=>document.getElementById(id);const r=Math.round;
+const nf=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0});const ft=n=>nf.format(r(n))+' Ft';
+const pct=n=>(n*100).toLocaleString('hu-HU',{maximumFractionDigits:1})+'%';
+const KIDS=['kP','kMode','kSzho','kOther','kJob','kSzep','kSzepAmt','kKata','kKataOther','kKataPriv','kAtal','kKh','kAtalOther'];
+function kread(){const o={};KIDS.forEach(i=>{const e=$(i);o[i]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:Math.max(0,+e.value||0)});o.mw=+$('mw').value||347000;return o}
+const jovM=(b,MW)=>Math.max(0,.06*Math.min(b,MW)-.06*Math.max(0,b-MW));
+function kataTax(comp,priv,mell){const T=12*(mell?50000:100000);if(comp+priv<=0)return 0;const room=Math.max(0,22e6-priv);const cin=Math.min(comp,room);const over=Math.max(0,comp+priv-22e6);return T+Math.max(0,.15*cin-T)+.4*over}
+function atalTax(rev,kh,mell,MW){if(rev<=0)return {t:0,J:0};const J=rev*(1-kh),ex=6*MW,b=Math.max(0,J-ex);
+  if(mell)return {t:.15*b+.185*b+.13*b,J:b};const jb=Math.max(J,12*MW);return {t:.15*b+.185*jb+.13*jb,J:jb}}
+// W: havi bér, S: éves SZÉP, I: éves számla, typ: 'kata'|'atal'|''
+function scen(o,W,S,I,typ){
+  const MW=o.mw,P=o.kP,kiva=o.kMode==='kiva',szhoR=kiva?0:(o.kSzho?.015:0),wA=12*W;
+  if(S>0&&W<=0)return null;
+  let D,cTax;
+  const jBase=W>0?12*Math.max(W,.3*MW):0;
+  if(!kiva){const prof=P-wA-(jBase*(.13+szhoR))-S*1.28-I;if(prof<-.5)return null;const tao=.09*Math.max(0,prof);D=prof-tao;cTax=jBase*(.13+szhoR)+S*.28+tao}
+  else{const R=P-wA-.10*wA-S*1.25-I;if(R<-.5)return null;D=Math.max(0,R)/1.10;cTax=.10*wA+S*.25+.10*D}
+  const oth=o.kOther/12,mell=o.kJob;
+  const szjaW=.15*wA-12*(jovM(oth+W,MW)-jovM(oth,MW));
+  const jar=.185*jBase;
+  let invTax=0,J=0;
+  if(typ==='kata'&&I>0){const O=o.kKataOther,pr=o.kKataPriv;invTax=kataTax(I+(pr?0:O),pr?O:0,mell)-kataTax(pr?0:O,pr?O:0,mell)}
+  if(typ==='atal'&&I>0){const a=atalTax(I+o.kAtalOther,+o.kKh,mell,MW),b=atalTax(o.kAtalOther,+o.kKh,mell,MW);invTax=a.t-b.t;J=a.J-b.J}
+  const cap=Math.max(0,24*MW-o.kOther-jBase-J);
+  const szjaD=.15*D,szD=.13*Math.min(D,cap);
+  const net=wA-szjaW-jar+S+D-szjaD-szD+I-invTax;
+  return {W,S,I,typ,D,net,tax:P-net,cTax,szjaW,jar,szjaD,szD,invTax,wA}
+}
+function best(o,Ws,Is,typs,Ss){let b=null;for(const W of Ws)for(const S of Ss)for(const t of typs)for(const I of (t?Is:[0])){const x=scen(o,W,S,I,t);if(x&&(!b||x.net>b.net+.5))b=x}return b}
+const rng=(a,b,s)=>{const v=[];for(let x=a;x<=b+1e-9;x+=s)v.push(r(x));return v};
+function kataMax(o){const ok=o.kKataOther;return Math.max(0,Math.min(o.kP,ok-1,22e6))}// <50%: I<O
+function atalMax(o){return Math.max(0,Math.min(o.kP,41.64e6-o.kAtalOther))}
+function refineW(o,b,typs,Ss){if(!b)return b;const lo=Math.max(0,b.W-20000),hi=b.W+20000;const im=b.typ==='kata'?kataMax(o):b.typ==='atal'?atalMax(o):0;const Is=b.typ?rng(Math.max(0,b.I-200000),Math.min(im,b.I+200000),10000).concat([Math.min(im,b.I)]):[0];return best(o,[0,...rng(lo,hi,1000)].filter(w=>w===0||w>=1000),Is,typs.includes(b.typ)?[b.typ]:typs,Ss)||b}
+function solveAll(o){
+  const MW=o.mw,Wmax=Math.min(4e6,o.kP/12);const Wgrid=[0,...rng(50000,Wmax,25000)];
+  const Sopt=o.kSzep&&o.kSzepAmt>0?[0,o.kSzepAmt]:[0];
+  const out=[];
+  out.push({k:'div',name:'Csak osztalék',x:scen(o,0,0,0,'')});
+  out.push({k:'mw',name:'Minimálbér + osztalék',x:best(o,[MW],[0],[''],Sopt),why:'A nyereség nem fedezi a minimálbér és közterhei költségét.'});
+  let b=best(o,Wgrid,[0],[''],Sopt);b=refineW(o,b,[''],Sopt);out.push({k:'wage',name:'Optimális bér + osztalék',x:b});
+  if(o.kKata){const m=kataMax(o);if(m<=0)out.push({k:'kata',name:'KATA-számla + osztalék',x:null,why:'Más megrendelőtől származó KATA-bevétel nélkül a saját cégnek számlázott összeg elérné a bevétel felét, és a KATA megszűnne.'});
+    else{let k=best(o,[0],rng(0,m,100000).concat([m]),['kata'],[0]);k=refineW(o,k,['kata'],[0]);out.push({k:'kata',name:'KATA-számla + osztalék',x:k})}}
+  if(o.kAtal){const m=atalMax(o);let a=best(o,[0],rng(0,m,100000).concat([m]),['atal'],[0]);a=refineW(o,a,['atal'],[0]);out.push({k:'atal',name:'Átalányadós számla + osztalék',x:a})}
+  const typs=[''];if(o.kKata&&kataMax(o)>0)typs.push('kata');if(o.kAtal)typs.push('atal');
+  const Imax=Math.max(o.kKata?kataMax(o):0,o.kAtal?atalMax(o):0);
+  if(typs.length>1||Sopt.length>1){const Wc=[0,...rng(50000,Math.min(Wmax,1.5e6),50000)];const Ic=rng(0,Imax,250000).concat([Imax]);
+    let c=null;for(const t of typs){const Is=t==='kata'?Ic.filter(i=>i<=kataMax(o)).concat([kataMax(o)]):t==='atal'?Ic.filter(i=>i<=atalMax(o)).concat([atalMax(o)]):[0];const x=best(o,Wc,Is,[t],Sopt);if(x&&(!c||x.net>c.net))c=x}
+    if(c){const lo=Math.max(0,c.W-50000);c=best(o,[0,...rng(Math.max(1000,lo),c.W+50000,2000)],c.typ?rng(Math.max(0,c.I-250000),c.I+250000,10000).filter(i=>i<=(c.typ==='kata'?kataMax(o):atalMax(o))):[0],[c.typ],Sopt)||c}
+    for(const s of out)if(s.x&&(!c||s.x.net>c.net))c=s.x;
+    out.push({k:'combo',name:'Legjobb kombináció',x:c})}
+  return out;
+}
+function describe(x,o){const L=[];
+  if(x.W>0)L.push([`Bér munkaviszonyban: ${ft(x.W)}/hó`,ft(x.wA)]);
+  if(x.S>0)L.push(['SZÉP-kártya',ft(x.S)]);
+  if(x.I>0)L.push([x.typ==='kata'?'KATA-s számla a cégnek':'Átalányadós számla a cégnek',ft(x.I)]);
+  L.push(['Osztalék (bruttó)',ft(x.D)]);
+  L.push(['A cég közterhe (TAO/KIVA, szocho, szakképzési)',ft(x.cTax)]);
+  L.push(['A tulajdonos közterhe (szja, járulék, szocho, KATA/átalányadó)',ft(x.tax-x.cTax)]);
+  return L}
+let kt=0;
+function krender(){
+  const o=kread();try{localStorage.setItem('berkalk2027kivet',JSON.stringify(o))}catch(e){}
+  $('kSzepBox').hidden=!o.kSzep;$('kKataBox').hidden=!o.kKata;$('kAtalBox').hidden=!o.kAtal;$('kSzho').disabled=o.kMode==='kiva';
+  const res=solveAll(o);const ok=res.filter(s=>s.x);const top=ok.reduce((a,b)=>!a||b.x.net>a.x.net+.5?b:a,null);
+  if(!top||o.kP<=0){$('kBestNet').textContent='–';$('kBestName').textContent='Adja meg a cég nyereségét.';$('kBestRate').textContent='';$('kPlan').innerHTML='';$('kTbl').tBodies[0].innerHTML='';$('kWarn').innerHTML='';return}
+  const mx=top.x.net;
+  $('kBestName').textContent=top.name;$('kBestNet').innerHTML=nf.format(r(mx))+'<small> Ft / év</small>';
+  $('kBestRate').textContent=`a ${ft(o.kP)} nyereségből ${pct(mx/o.kP)} marad a tulajdonosnál, a közteher ${pct(1-mx/o.kP)}`;
+  $('kPlan').innerHTML=describe(top.x,o).map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('');
+  $('kTbl').tBodies[0].innerHTML=res.map(s=>{if(!s.x)return `<tr class="na"><td>${s.name}<small>${s.why||'Ezekkel a beállításokkal nem számolható.'}</small></td><td class="n">–</td><td class="n">–</td></tr>`;
+    const d=describe(s.x,o).slice(0,-2).map(a=>a[0]+': '+a[1]).join(' · ');
+    return `<tr class="${s===top?'best':''}"><td><b>${s.name}</b><small>${d}</small><div class="bar2" style="width:${Math.max(2,s.x.net/mx*100)}%"></div></td><td class="n"><b>${ft(s.x.net)}</b>${s!==top?`<small>${ft(s.x.net-mx)}</small>`:'<small>legjobb</small>'}</td><td class="n">${ft(s.x.tax)}<small>${pct(s.x.tax/o.kP)}</small></td></tr>`}).join('');
+  const w=[];const x=top.x;
+  if(x.typ==='kata')w.push('KATA: a saját cégnek számlázott összeg az éves KATA-bevétel felénél kevesebb kell legyen, a cég nem lehet volt munkáltató (24 hónap), és a szerződés tartalma alapján nem minősülhet munkaviszonynak.');
+  if(x.typ==='atal')w.push('Átalányadós számlánál valódi, önálló szolgáltatás kell; ha a jogviszony a valóságban munkaviszony, a NAV átminősítheti.');
+  if(x.W>0&&x.W<o.mw&&!o.kJob)w.push('A minimálbérnél kisebb bér csak részmunkaidőben lehetséges.');
+  if(x.D>0)w.push('Osztalékot a jóváhagyott beszámoló alapján, a szabad eredménytartalék terhére lehet fizetni (osztalékelőleg is lehetséges); a kifizetés nem veszélyeztetheti a saját tőke szintjét.');
+  $('kWarn').innerHTML=w.map(t=>`<p class="warn">${t}</p>`).join('');
+}
+const ksched=()=>{clearTimeout(kt);kt=setTimeout(krender,120)};
+try{const o=JSON.parse(localStorage.getItem('berkalk2027kivet')||'null');if(o)KIDS.forEach(i=>{const e=$(i);if(!e||o[i]===undefined)return;if(e.type==='checkbox')e.checked=!!o[i];else e.value=o[i]})}catch(e){}
+$('kform').addEventListener('input',ksched);$('kform').addEventListener('change',ksched);$('form').addEventListener('change',ksched);
+window.__kivet={scen,kataTax,atalTax,solveAll,kread};
+krender();
 }
 </script>
 </body>
