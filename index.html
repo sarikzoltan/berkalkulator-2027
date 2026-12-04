@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bérkalkulátor 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pontos, nyugodt pénzügyi eszköz – mint egy jó bérjegyzék, csak élőben.
+   IDEA: bérjegyzék / fizetési szalag: bruttóból sorról sorra jut el a nettóig, 2026 mellett.
+   PICTURE: a mentazöld eredménymező a nagy nettóval és a bérköltség sávjával, alatta a bér–nettó görbe.
+   COLOUR and TYPE: fekete-fehér + egy menta mező (#b8f5d0); Space Grotesk 700 számok, Inter szöveg.
+   LAYOUT: bal oszlop bevitel, jobb oszlop eredmény (ragadós), alatta görbe, csapat-optimalizáló, szabályok. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--mint:#b8f5d0;--mintInk:#0b0b0b;--field:light-dark(#f4f4f4,#161616);--green:light-dark(#0a7d45,#3ccf86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin:0 0 14px;font-weight:700;text-wrap:balance}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:8px}.top p{margin:10px 0 0;color:var(--mute);max-width:72ch}
+.jump{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:15px}.jump a{color:var(--ink);text-underline-offset:3px}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Bérkalkulátor 2027</h1>
+<p>Bruttóból nettó vagy nettóból bruttó, teljes munkáltatói költséggel és 2026-os összevetéssel – a 2026. november 30-án kihirdetett szabályok szerint: adójóváírás, családi és anyai kedvezmények, EKHO, megbízás, nyugdíjas foglalkoztatás, szocho-kedvezmények.</p>
+<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#szabalyok">Szabályok</a></nav>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin-bottom:16px}
+.card h3{font-size:18px;margin:0 0 10px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.hint{font-size:13px;color:var(--mute);font-weight:400;margin:4px 0 0}
+.f{margin-bottom:14px}
+input[type=number],input[type=text],select{width:100%;font:16px Inter,system-ui,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.big input{font:700 26px "Space Grotesk",Inter,sans-serif;padding:12px 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{font:600 14px Inter,sans-serif;min-height:38px;padding:6px 14px;border-radius:999px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.presets button,.btn{font:500 14px Inter,sans-serif;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.presets button:hover,.btn:hover{border-color:var(--ink)}
+.chk,.rad{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:15px;font-weight:500;min-height:44px;margin:0}
+.chk input,.rad input{width:20px;height:20px;margin:2px 0 0;accent-color:#0a7d45;flex:none}
+.chk small,.rad small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}}
+.sub{border-left:2px solid var(--line);padding-left:14px;margin:4px 0 12px}
+.solved{font-size:15px;margin:10px 0 4px}.solved b{font-family:"Space Grotesk",sans-serif;font-size:20px}
+[hidden]{display:none!important}
+</style>
+<main class="band" id="kalkulator" style="padding-top:12px"><div class="wrap grid">
+
+<form id="form" autocomplete="off" onsubmit="return false">
+  <div class="card">
+    <h3>Jogviszony</h3>
+    <div class="f"><label for="jog">Foglalkoztatás formája</label>
+      <select id="jog"><option value="mv">Munkaviszony</option><option value="mb">Megbízási jogviszony (egyéb önálló tevékenység)</option><option value="ny">Munkaviszony – saját jogú nyugdíjas munkavállaló</option></select></div>
+    <div class="sub" id="mvbox"><div class="f"><label for="hours">Heti munkaidő (óra)</label><input id="hours" type="number" min="1" max="48" value="40"><p class="hint">Részmunkaidőnél a minimálbér arányosan kisebb; a járulék és a szocho alapja ilyenkor is legalább a minimálbér 30%-a.</p></div></div>
+    <div class="sub" id="mbbox" hidden>
+      <div class="row2">
+        <div class="f"><label for="kh">Költségelszámolás</label><select id="kh"><option value="0.1">10% költséghányad</option><option value="0">Nincs költség (vagy tételes, külön)</option></select></div>
+        <div class="f"><label class="chk" style="margin-top:22px"><input type="checkbox" id="tartos"><span>Tartós megbízás<small>Díjtól függetlenül biztosított</small></span></label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="seg" role="group" aria-label="Számítás iránya"><button type="button" id="dirG" aria-pressed="true">Bruttóból nettó</button><button type="button" id="dirN" aria-pressed="false">Nettóból bruttó</button></div>
+    <div class="f big" id="grossBox"><label for="gross" id="grossLbl">Havi bruttó bér (Ft)</label><input id="gross" type="number" min="0" step="1000" value="650000" inputmode="numeric"></div>
+    <div class="f big" id="netBox" hidden><label for="target">Kívánt havi nettó (Ft)</label><input id="target" type="number" min="0" step="1000" value="450000" inputmode="numeric"><p class="solved" id="solved"></p></div>
+    <div class="presets" id="presets">
+      <button type="button" data-v="347000">Minimálbér 347 000</button>
+      <button type="button" data-v="396000">Garantált bérminimum 396 000</button>
+      <button type="button" data-v="694000">Jóváírás határa 694 000</button>
+      <button type="button" data-v="1000000">1 000 000</button>
+    </div>
+    <p class="hint" style="margin:12px 0 10px">Egy hónap, egy foglalkoztató. A beállítások ebben a böngészőben megmaradnak.</p>
+  </div>
+
+  <div class="card">
+    <h3>Családi kedvezmény</h3>
+    <div class="row2">
+      <div class="f"><label for="elt">Eltartottak száma</label><input id="elt" type="number" min="0" max="15" value="0"><p class="hint">Ez dönti el a gyermekenkénti összeget.</p></div>
+      <div class="f"><label for="kedv">Kedvezményezett eltartottak</label><input id="kedv" type="number" min="0" max="15" value="0"><p class="hint">Akik után ténylegesen jár (pl. családi pótlékra jogosító gyermek, magzat).</p></div>
+      <div class="f"><label for="beteg">Ebből tartósan beteg / súlyosan fogyatékos</label><input id="beteg" type="number" min="0" max="15" value="0"><p class="hint">+20 000 Ft/fő/hó</p></div>
+      <div class="f"><label for="share">Ön által érvényesített rész (%)</label><input id="share" type="number" min="0" max="100" step="5" value="100"><p class="hint">Házastárssal megosztva kevesebb.</p></div>
+    </div>
+    <p class="hint" id="perChild" style="margin:-4px 0 12px"></p>
+  </div>
+
+  <div class="card">
+    <h3>Anyák kedvezménye</h3>
+    <label class="rad"><input type="radio" name="mother" value="0" checked><span>Nem jogosult</span></label>
+    <label class="rad"><input type="radio" name="mother" value="3"><span>Három- vagy többgyermekes anya<small>Korhatár nélkül</small></span></label>
+    <label class="rad"><input type="radio" name="mother" value="2"><span>Kétgyermekes anya, 1987-ben vagy később született<small>2026-ban és 2027-ben is jogosult</small></span></label>
+    <label class="rad"><input type="radio" name="mother" value="2b"><span>Kétgyermekes anya, 1986-ban született<small>2026-ban még jogosult, 2027-ben már nem</small></span></label>
+    <label class="rad"><input type="radio" name="mother" value="30"><span>30 év alatti anya</span></label>
+    <p class="hint" style="margin:6px 0 12px">2027-től adókedvezmény: havonta legfeljebb 1 000 000 Ft munkajövedelem adójáig (150 000 Ft), az adójóváírás után. 2026-ban összeghatár nélkül járt.</p>
+  </div>
+
+  <div class="card">
+    <h3>További szja-kedvezmények</h3>
+    <label class="chk"><input type="checkbox" id="u25"><span>25 év alatti fiatal<small>Az átlagkereset erejéig adómentes</small></span></label>
+    <div class="sub" id="u25box" hidden><div class="f"><label for="u25lim">2027-es havi felső határ (Ft)</label><input id="u25lim" type="number" min="0" step="1" value="715765"><p class="hint">A 2027-es összeget később teszik közzé; itt a 2026-os érték (715 765 Ft) szerepel, átírható.</p></div></div>
+    <label class="chk"><input type="checkbox" id="hazas"><span>Első házasok kedvezménye<small>5 000 Ft/hó a házaspárnak együtt (megosztható), 24 hónapig – itt teljes összegben számolva</small></span></label>
+    <label class="chk"><input type="checkbox" id="szem"><span>Személyi kedvezmény (súlyosan fogyatékos személy)<small>2027: a minimálbér 5%-a száz forintra kerekítve, 17 400 Ft/hó</small></span></label>
+  </div>
+
+  <div class="card">
+    <h3>EKHO</h3>
+    <label class="chk"><input type="checkbox" id="ekho"><span>EKHO szerinti adózás<small>Csak az Ekho tv. foglalkozási listáján szereplő tevékenységre</small></span></label>
+    <div class="sub" id="ekhobox" hidden>
+      <label class="rad"><input type="radio" name="emode" value="mw" checked><span>Minimálbérig általános adózás, felette EKHO<small>Munkaviszonyban ez a főszabály</small></span></label>
+      <label class="rad"><input type="radio" name="emode" value="full"><span>Teljes összeg EKHO szerint<small>Ha máshol van legalább minimálbért elérő, általános szabályok szerint adózó (pl. teljes munkaidős) jogviszonya – ezt igazolni kell. Nyugdíjasnál feltétel nélkül választható.</small></span></label>
+      <label class="rad"><input type="radio" name="emode" value="custom"><span>Egyedi összegig általános adózás, felette EKHO</span></label>
+      <div class="row2">
+        <div class="f" id="genbox" hidden><label for="gen">Általános szabályok szerint adózó rész (Ft/hó)</label><input id="gen" type="number" min="0" step="1000" value="347000"></div>
+        <div class="f"><label for="erate">EKHO mértéke</label><select id="erate"><option value="0.15">15% – általános</option><option value="0.095">9,5% – nyugdíjas vagy EGT-ben biztosított</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Munkáltató</h3>
+    <div class="f"><label for="szk">Szocho-kedvezmény (munkaviszony)</label>
+      <select id="szk">
+        <option value="">Nincs</option>
+        <option value="mpl1">Munkaerőpiacra lépő – 1–12. hónap (100%, minimálbérig)</option>
+        <option value="mpl2">Munkaerőpiacra lépő – 13–18. hónap (50%, minimálbérig)</option>
+        <option value="any1">3+ gyermekes munkaerőpiacra lépő nő – 1–3. év (100%, minimálbérig)</option>
+        <option value="any2">3+ gyermekes munkaerőpiacra lépő nő – 4–5. év (50%, minimálbérig)</option>
+        <option value="mmk">Megváltozott munkaképességű (100%, a minimálbér kétszereséig)</option>
+      </select><p class="hint">Szocho tv. 11–13. §; a jogosultság feltételeit (pl. előzetes foglalkoztatás, minősítés) a munkáltató vizsgálja.</p></div>
+    <label class="chk"><input type="checkbox" id="szho" checked><span>Szakképzési hozzájárulás 1,5%<small>Az alapja a szocho alapja. Kapcsolja ki, ha a foglalkoztató költségvetési szerv, civil szervezet (pl. egyesület), KIVA-alany vagy más okból mentes</small></span></label>
+    <div class="f" style="margin-top:6px"><label for="mw">Minimálbér 2027 (Ft/hó)</label><input id="mw" type="number" min="0" step="100" value="347000"><p class="hint">2027. január 1-jétől 347 000 Ft (garantált bérminimum: 396 000 Ft) a 2026. november 26-án aláírt VKF-megállapodás szerint. 2026-ban 322 800 Ft.</p></div>
+  </div>
+</form>
+
+<style>
+.res{position:sticky;top:16px}
+@media(max-width:900px){.res{position:static}}
+.mint{background:var(--mint);color:var(--mintInk);border-radius:18px;padding:clamp(18px,2.6vw,30px)}
+.mint .lbl{font-size:14px;font-weight:600}
+.netto{font:700 clamp(44px,7vw,76px)/1 "Space Grotesk",sans-serif;margin:6px 0 4px;letter-spacing:-.02em;white-space:nowrap}
+.netto small{font-size:.38em;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpis div{border-top:1.5px solid #0b0b0b;padding-top:8px}
+.kpis b{display:block;font:700 clamp(18px,2.2vw,22px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpis span{font-size:13px}
+@media(max-width:420px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:20px 0 8px;background:#0b0b0b1a}
+.bar i{display:block;height:100%;transition:width .35s ease}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend em{width:12px;height:12px;border-radius:3px;display:inline-block;font-style:normal;border:1px solid #0b0b0b33}
+.warn{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#0b0b0b;color:#fff;font-size:14px}
+.cmp{margin:14px 0 0;font-size:14px;border-top:1.5px solid #0b0b0b;padding-top:10px}
+.cmp b{white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-weight:400}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+th{font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--ink)}
+tr.minor td{color:var(--mute);font-size:14px}tr.minor td:first-child{padding-left:14px}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.head td{padding-top:18px;font-size:13px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink)}
+td.up{color:var(--green)}
+.tbl{margin-top:18px}
+</style>
+<aside class="res" aria-live="polite">
+  <div class="mint">
+    <div class="lbl" id="netLbl">Havi nettó</div>
+    <div class="netto num" id="netOut">–</div>
+    <div class="lbl" id="netRate" style="font-weight:500"></div>
+    <div class="kpis">
+      <div><b id="kCost">–</b><span>teljes bérköltség</span></div>
+      <div><b id="kTax">–</b><span>összes közteher</span></div>
+      <div><b id="kDiff">–</b><span>nettó változás 2026-hoz képest</span></div>
+    </div>
+    <div class="bar" id="bar" role="img" aria-label="A teljes bérköltség megoszlása"></div>
+    <p class="legend" id="legend"></p>
+    <div id="warns"></div>
+    <div class="cmp" id="cmp" hidden></div>
+  </div>
+  <div class="tbl scroll"><table id="tbl"><thead><tr><th>Tétel</th><th class="n">2027</th><th class="n">2026</th><th class="n">Eltérés</th></tr></thead><tbody></tbody></table>
+  <p class="hint">A 2026-os oszlop ugyanazzal a bruttóval és családi helyzettel számol, a 2026-os szabályokkal (322 800 Ft-os minimálbér, adójóváírás nélkül, korlátlan anyai mentesség).</p></div>
+</aside>
+</div></main>
+
+<style>
+.chartHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
+.chartHead p{margin:0;color:var(--mute);font-size:14px}
+.cl{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 10px}
+.cl span{display:inline-flex;gap:6px;align-items:center}.cl em{width:18px;height:3px;display:inline-block}
+.fig{min-height:320px;border:1px solid var(--line);border-radius:14px}
+</style>
+<section class="band" id="gorbe" style="padding-top:0"><div class="wrap">
+  <div class="chartHead"><h2>Mennyi marad a bruttóból?</h2><p>A jelenlegi beállításokkal, 0 Ft-tól a bruttó kétszereséig</p></div>
+  <div class="cl"><span><em style="background:var(--green)"></em>Nettó 2027</span><span><em style="background:repeating-linear-gradient(90deg,var(--green) 0 5px,transparent 5px 8px)"></em>Nettó 2026</span><span><em style="background:var(--ink)"></em>Teljes bérköltség 2027</span><span><em style="background:var(--mute);opacity:.5"></em>Bruttó</span></div>
+  <div class="fig" id="fig"><svg id="svg" aria-label="Nettó bér és bérköltség a bruttó függvényében"></svg></div>
+</div></section>
+
+<style>
+.team{border:1px solid var(--line);border-radius:14px}
+.team table{min-width:1240px;font-size:14px}
+.team th,.team td{padding:8px 10px;vertical-align:middle}
+.team input[type=number],.team input[type=text]{min-height:40px;padding:6px 10px;font-size:15px}
+.team input[type=checkbox]{width:20px;height:20px;accent-color:#0a7d45}
+.team td.c{text-align:center}
+.team .del{border:0;background:transparent;color:var(--mute);font-size:20px;min-width:40px;min-height:40px;cursor:pointer;border-radius:8px}
+.team .del:hover{color:var(--ink);background:var(--field)}
+.team tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--field);white-space:nowrap}
+.tag.on{background:var(--mint);color:#0b0b0b}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.sum div{border-top:2px solid var(--ink);padding-top:8px}.sum b{display:block;font:700 clamp(20px,2.4vw,28px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap}.sum span{font-size:13px;color:var(--mute)}
+.sum .hl{background:var(--mint);color:#0b0b0b;border-color:#0b0b0b;padding:8px 10px;border-radius:0 0 10px 10px}.sum .hl span{color:#0b0b0b}
+@media(max-width:700px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+</style>
+<section class="band" id="csapat" style="padding-top:0"><div class="wrap">
+  <h2>EKHO-optimalizáló: mennyit hoz a csapatnak?</h2>
+  <p style="max-width:72ch;margin:0 0 6px">Vigye fel az EKHO-ra jogosult (pl. edző, sportszakember) és a többi munkatársat. Jogosultaknál a kalkulátor a legkedvezőbb megengedett módot választja: teljes EKHO, ha máshol van főállása, egyébként minimálbérig általános adózás, felette EKHO. Munkaviszony, 2027-es szabályok, gyermekenként családi kedvezmény (100%-ban a munkatársnál).</p>
+  <p class="hint" id="sampleNote">A kiinduló sorok mintaadatok – írja át vagy törölje őket.</p>
+  <div class="sum" id="sum"></div>
+  <div class="team scroll"><table id="team"><thead><tr><th>Munkatárs / pozíció</th><th class="n">Bruttó (Ft)</th><th class="n">Gyermek</th><th>EKHO-jogosult</th><th>Máshol főállás</th><th>Javasolt mód</th><th class="n">Nettó normál</th><th class="n">Nettó javasolt</th><th class="n">Bérköltség normál</th><th class="n">Bérköltség javasolt</th><th class="n">Megtakarítás / hó</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <div class="tools"><button type="button" class="btn" id="addRow">+ Új munkatárs</button><button type="button" class="btn" id="resetRows">Mintaadatok visszaállítása</button></div>
+</div></section>
+
+<style>
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:900px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rules p,.rules li{max-width:70ch}.rules ul{padding-left:20px;margin:0}.rules li{margin-bottom:8px}
+.src{font-size:14px;color:var(--mute)}
+.band.alt{background:var(--field)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}}
+</style>
+<section class="band alt" id="szabalyok"><div class="wrap rules">
+  <div>
+    <h2>2027 és 2026 szabályai</h2>
+    <table class="stack"><thead><tr><th>Tétel</th><th>2027</th><th>2026</th></tr></thead><tbody>
+      <tr><td>Minimálbér / garantált bérminimum</td><td>347 000 / 396 000 Ft</td><td>322 800 / 373 200 Ft</td></tr>
+      <tr><td>Szja-kulcs</td><td>15%</td><td>15%</td></tr>
+      <tr><td>Adójóváírás (bérre)</td><td>bér 6%-a, max. 20 820 Ft; 694 000 Ft-ig fogy el</td><td>nincs</td></tr>
+      <tr><td>TB-járulék / szocho</td><td>18,5% / 13%</td><td>18,5% / 13%</td></tr>
+      <tr><td>Szakképzési hozzájárulás</td><td>1,5%</td><td>1,5%</td></tr>
+      <tr><td>Családi kedvezmény / gyermek / hó</td><td>20 000 · 40 000 · 66 000 Ft (az adóból)</td><td>ugyanannyi adóban (adóalap-kedvezményként)</td></tr>
+      <tr><td>Tartósan beteg gyermek</td><td>+20 000 Ft</td><td>+20 000 Ft</td></tr>
+      <tr><td>Anyák kedvezménye</td><td>max. 1 000 000 Ft/hó jövedelemig</td><td>korlát nélkül</td></tr>
+      <tr><td>Kétgyermekes anyák</td><td>1987-ben vagy később születettek</td><td>1986-ban vagy később születettek</td></tr>
+      <tr><td>25 év alattiak (havi határ)</td><td>később közlik</td><td>715 765 Ft</td></tr>
+      <tr><td>Személyi kedvezmény</td><td>17 400 Ft</td><td>16 140 Ft</td></tr>
+      <tr><td>Első házasok</td><td>5 000 Ft</td><td>5 000 Ft</td></tr>
+      <tr><td>EKHO</td><td>15% (9,5%), évi 60 M Ft – sportolóknak is</td><td>15% (9,5%), sportolóknak 500 M Ft</td></tr>
+      <tr><td>Megbízás: biztosítási küszöb</td><td>104 100 Ft jövedelem</td><td>96 840 Ft jövedelem</td></tr>
+      <tr><td>Szocho-kedv. havi maximuma (100% / 50%)</td><td>45 110 / 22 555 Ft</td><td>41 964 / 20 982 Ft</td></tr>
+    </tbody></table>
+  </div>
+  <div>
+    <h2>Hogyan számol</h2>
+    <ul>
+      <li>2027-ben a 15%-os adóból sorban vonódik le: adójóváírás → anyák kedvezménye → 25 év alattiak → személyi → első házasok → családi kedvezmény. Ami a családi kedvezményből az adóban nem fér el, a járulékot csökkenti.</li>
+      <li>EKHO-nál a jóváírás összegét és határát a teljes bér (az EKHO-s részt is beleértve) alapján kell megállapítani, de csak az általános szabályok szerint adózó rész adóját csökkenti. Az EKHO-t semmilyen kedvezmény nem csökkenti, és az EKHO-alap után nincs szocho és szakképzési hozzájárulás.</li>
+      <li>Megbízás: az szja, a járulék, a szocho és a szakképzési hozzájárulás alapja a jövedelem (10% költséghányaddal a díj 90%-a). Járulék csak biztosítás esetén (a jövedelem eléri a minimálbér 30%-át, vagy tartós megbízás). Adójóváírás megbízási díjra nem jár. EKHO-nál az alap a teljes díj.</li>
+      <li>Saját jogú nyugdíjas munkavállaló: nincs TB-járulék, szocho és szakképzési hozzájárulás; a családi kedvezmény csak az adóból érvényesíthető. Az adójóváírás a törvény szerint a bérre jár, így a nyugdíjas munkavállaló bérére is. EKHO a minimálbér-feltétel nélkül, 9,5%-kal választható (183 napot meghaladó nyugdíjas státusz esetén).</li>
+      <li>Szocho-kedvezménynél a szakképzési hozzájárulás is csökken: 100%-os kedvezménynél a kedvezményalap 1,5%-ával, 50%-osnál 0,75%-ával.</li>
+      <li>Nettóból bruttó: a kalkulátor megkeresi azt a legkisebb bruttót, amelynél a nettó eléri a megadott összeget.</li>
+      <li>Havi számítás; az adójóváírás és az anyák kedvezménye év végén a jogosultsági hónapok alapján, éves szinten számolódik el, így több foglalkoztató vagy év végi jutalom esetén eltérés lehet.</li>
+    </ul>
+    <p class="src">Jogszabályok: 2026. évi LXXVII. törvény (adójóváírás, családi kedvezmények; MK 2026/183., kihirdetve 2026. nov. 30.); 2026. évi LXXX. törvény; 1995. évi CXVII. törvény (Szja tv.); 2005. évi CXX. törvény (Ekho tv.); 2018. évi LII. törvény (Szocho tv.). Minimálbér 2027. január 1-jétől: bruttó 347 000 Ft (+7,5%), garantált bérminimum: bruttó 396 000 Ft (+6,1%) – a 2026. november 26-án aláírt VKF-megállapodás szerint. Tájékoztató számítás, nem adótanácsadás.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const r=Math.round;
+const nf=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0});
+const ft=n=>nf.format(r(n))+' Ft';
+const sft=n=>(n>0?'+':n<0?'−':'')+nf.format(Math.abs(r(n)))+' Ft';
+const pct=n=>(n*100).toLocaleString('hu-HU',{maximumFractionDigits:1})+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ids=['jog','hours','kh','tartos','gross','target','elt','kedv','beteg','share','u25','u25lim','hazas','szem','ekho','gen','erate','szk','szho','mw'];
+let dir='g';
+
+function read(){
+  const p={};
+  ids.forEach(i=>{const e=$(i);p[i]=e.type==='checkbox'?e.checked:(e.tagName==='SELECT'&&isNaN(+e.value))?e.value:(+e.value||0)});
+  p.szk=$('szk').value;p.jog=$('jog').value;p.kh=+$('kh').value;p.erate=+$('erate').value;
+  p.mother=document.querySelector('input[name=mother]:checked').value;
+  p.emode=document.querySelector('input[name=emode]:checked').value;
+  p.share=$('share').value===''?100:Math.min(100,Math.max(0,p.share));
+  p.hours=Math.min(48,Math.max(1,p.hours||40));
+  return p;
+}
+const perChild=n=>n>=3?66000:n===2?40000:n===1?20000:0;
+const SZK={mpl1:[.13,1],mpl2:[.065,1],any1:[.13,1],any2:[.065,1],mmk:[.13,2]};
+
+function rules(p,year){
+  return year===2026?{mw:322800,jov:false,mCap:Infinity,u25:715765,szem:16140,mElig:['3','2','2b','30']}
+                    :{mw:p.mw,jov:true,mCap:1e6,u25:p.u25lim,szem:r(.05*p.mw/100)*100,mElig:['3','2','30']};
+}
+function calc(p,gross,year=2027,noEkho=false){
+  const R=rules(p,year),MW=R.mw,B=Math.max(0,gross),t=p.jog;
+  const ek=p.ekho&&!noEkho;
+  const genTarget=p.emode==='full'?0:p.emode==='custom'?Math.max(0,p.gen):MW;
+  const G=ek?Math.min(B,genTarget):B,E=B-G;
+  const inc=t==='mb'?G*(1-p.kh):G;
+  const szja0=r(.15*inc);
+  let rem=szja0;const u={};
+  const take=(k,a)=>{a=Math.max(0,a);const x=Math.min(a,rem);u[k]=x;rem-=x;return a-x};
+  const jov=(R.jov&&t!=='mb')?Math.max(0,r(.06*Math.min(B,MW)-.06*Math.max(0,B-MW))):0;
+  take('jov',jov);
+  take('anya',R.mElig.includes(p.mother)?r(.15*Math.min(inc,R.mCap)):0);
+  take('u25',(p.u25&&p.mother!=='30')?r(.15*Math.min(inc,R.u25)):0);
+  take('szem',p.szem?R.szem:0);
+  take('hazas',p.hazas?5000:0);
+  const elt=Math.max(0,r(p.elt)),kedv=Math.min(Math.max(0,r(p.kedv)),elt),bet=Math.min(Math.max(0,r(p.beteg)),kedv);
+  const pc=year===2026?(elt>=3?66000:elt===2?39999:elt===1?20001:0):perChild(elt);
+  const csal=r((kedv*pc+bet*20000)*p.share/100);
+  const csalLeft=take('csal',csal);
+  // járulék- és szochoalap
+  let jBase=0,sBase=0,insured=true;
+  if(t==='mv'){jBase=G>0?Math.max(G,.3*MW):0;sBase=jBase}
+  else if(t==='mb'){insured=p.tartos||inc>=.3*MW;const b=p.tartos&&inc>0?Math.max(inc,.3*MW):inc;jBase=insured?b:0;sBase=b}
+  else{jBase=0;sBase=0;insured=false}
+  const jar0=r(.185*jBase),csalJar=Math.min(csalLeft,jar0),jar=jar0-csalJar;
+  const erate=t==='ny'?.095:p.erate;
+  const ekhoT=r(E*erate);
+  const szja=rem,net=B-szja-jar-ekhoT;
+  const szocho0=r(.13*sBase);
+  let szkAmt=0,szhoK=0;const szho0=p.szho?r(.015*sBase):0;
+  if(t==='mv'&&SZK[p.szk]){const[k,m]=SZK[p.szk],ka=Math.min(sBase,m*MW);szkAmt=Math.min(szocho0,r(k*ka));if(p.szho)szhoK=Math.min(szho0,r((k===.13?.015:.0075)*ka))}
+  const szocho=szocho0-szkAmt,szho=szho0-szhoK,cost=B+szocho+szho;
+  return {year,MW,B,G,E,ek,inc,szja0,jov,u,csal,csalJar,lost:csalLeft-csalJar,jBase,jar0,jar,erate,ekhoT,szja,net,szocho0,szkAmt,szocho,szho0,szhoK,szho,cost,insured};
+}
+function solve(p,target){
+  let lo=0,hi=60000000;
+  if(calc(p,hi).net<target)return hi;
+  while(hi-lo>1){const m=Math.floor((lo+hi)/2);if(calc(p,m).net>=target)hi=m;else lo=m}
+  // a minimálbér 30%-ához kötött küszöbök alatt a nettó nem monoton: ott pontos kereséssel
+  if(hi<=140000){for(let g=0;g<=hi;g+=100)if(calc(p,g).net>=target){for(let x=Math.max(0,g-99);x<=g;x++)if(calc(p,x).net>=target)return x}}
+  return hi;
+}
+
+const segs=[['net','Nettó','#0a7d45'],['szja','Szja','#0b0b0b'],['jar','Járulék','#4a4a4a'],['ekhoT','EKHO','#8a8a8a'],['szocho','Szocho','#ffffff'],['szho','Szakképzési','#d9d9d9']];
+let lastP=null,lastGross=0;
+
+function render(){
+  const p=read();save(p);
+  $('u25box').hidden=!p.u25;$('ekhobox').hidden=!p.ekho;$('genbox').hidden=p.emode!=='custom';
+  $('mvbox').hidden=p.jog!=='mv';$('mbbox').hidden=p.jog!=='mb';
+  $('grossLbl').textContent=p.jog==='mb'?'Havi megbízási díj (Ft)':'Havi bruttó bér (Ft)';
+  $('netLbl').textContent=p.jog==='mb'?'Havi nettó megbízási díj':'Havi nettó bér';
+  const elt=r(p.elt);$('perChild').textContent=elt?`${elt} eltartottnál kedvezményezettenként ${ft(perChild(elt))} / hó.`:'Adja meg az eltartottak és a kedvezményezett eltartottak számát.';
+  let gross=p.gross;
+  if(dir==='n'){gross=solve(p,p.target);$('solved').innerHTML=`Szükséges ${p.jog==='mb'?'megbízási díj':'bruttó bér'}: <b>${ft(gross)}</b>`}
+  const c=calc(p,gross),o=calc(p,gross,2026);
+  $('netOut').innerHTML=nf.format(c.net)+'<small> Ft</small>';
+  $('netRate').textContent=c.B?`${dir==='n'?ft(c.B)+' bruttóból, ':''}a bruttó ${pct(c.net/c.B)}-a`:'';
+  $('kCost').textContent=ft(c.cost);$('kTax').textContent=ft(c.cost-c.net);$('kDiff').textContent=sft(c.net-o.net);
+  $('bar').innerHTML=segs.filter(s=>c[s[0]]>0).map(s=>`<i style="width:${c[s[0]]/c.cost*100}%;background:${s[2]}" title="${s[1]}: ${ft(c[s[0]])}"></i>`).join('');
+  $('legend').innerHTML=segs.filter(s=>c[s[0]]>0).map(s=>`<span><em style="background:${s[2]}"></em>${s[1]} ${ft(c[s[0]])}</span>`).join('');
+  const w=[];
+  if(p.jog!=='mb'&&p.hours<40&&c.B<p.mw*p.hours/40)w.push(`A bér nem éri el a heti ${p.hours} órára arányos minimálbért (${ft(p.mw*p.hours/40)}).`);
+  if(p.jog==='mv'&&p.hours>=40&&c.B<p.mw)w.push('Teljes munkaidőben a bér nem lehet kevesebb a minimálbérnél (347 000 Ft), középfokú végzettséget igénylő munkakörben a garantált bérminimumnál (396 000 Ft).');
+  if(c.ek&&p.emode==='full'&&p.jog!=='ny')w.push('Teljes EKHO: itt nincs általános adózású rész, ezért adójóváírás, családi és anyai kedvezmény sem érvényesíthető – ezeket a másik munkahelyen lehet igénybe venni. Az EKHO-s bér a másik munkahelyi adójóváírás éves elszámolásánál beszámít a jövedelemhatárba.');
+  if(c.ek&&p.emode==='custom'&&p.jog==='mv'&&c.G<p.mw)w.push('Munkaviszonyban az EKHO csak a minimálbér feletti részre választható, kivéve ha máshol igazoltan van minimálbért elérő, általánosan adózó jövedelem.');
+  if(c.ek&&c.E*12>60e6)w.push(`Az éves EKHO-alap (${ft(c.E*12)}) meghaladja a 60 millió Ft-os értékhatárt.`);
+  if(p.jog==='mb'&&!c.insured&&c.inc>0)w.push(`A jövedelem (${ft(c.inc)}) nem éri el a minimálbér 30%-át (${ft(.3*p.mw)}): nem jön létre biztosítás, nincs TB-járulék, de szocho van.`);
+  if(c.lost>0)w.push(`${ft(c.lost)} családi kedvezmény nem érvényesíthető ennél az összegnél – megosztással a házastárs igénybe veheti.`);
+  if(['3','2','30'].includes(p.mother)&&c.inc>1e6)w.push('Az 1 000 000 Ft feletti jövedelemrészre az anyák kedvezménye 2027-től nem terjed ki.');
+  if(p.u25&&p.mother==='30')w.push('A 30 év alatti anyák kedvezménye 25. életévét betöltött anyának jár, ezért a 25 év alattiak kedvezményével együtt nem érvényesíthető – utóbbit nem számoltuk.');
+  if(p.jog!=='mv'&&p.szk)w.push('Szocho-kedvezmény csak munkaviszonyban számolható; itt nem vettük figyelembe.');
+  $('warns').innerHTML=w.map(t=>`<p class="warn">${esc(t)}</p>`).join('');
+  if(c.ek){const n=calc(p,gross,2027,true);$('cmp').hidden=false;
+    $('cmp').innerHTML=`<b>EKHO nélkül:</b> nettó ${ft(n.net)}, bérköltség ${ft(n.cost)}.<br>EKHO-val a nettó ${sft(c.net-n.net)}, a munkáltatói költség ${sft(c.cost-n.cost)}.`}
+  else $('cmp').hidden=true;
+  // táblázat
+  const R=[];const neg=x=>x?'−'+ft(x):'–';
+  const row=(lbl,f,cls='',fmt=ft)=>{const a=f(c),b=f(o);R.push(`<tr class="${cls}"><td>${lbl}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}</td><td class="n${a-b>0&&cls==='tot'?' up':''}">${a===b?'–':sft(fmt===neg?b-a:a-b)}</td></tr>`)};
+  const sec=t=>R.push(`<tr class="head"><td colspan="4">${t}</td></tr>`);
+  sec(p.jog==='mb'?'Megbízott':'Munkavállaló');
+  row(p.jog==='mb'?'Megbízási díj':'Bruttó bér',x=>x.B,'tot');
+  if(c.ek){row('általános szabályok szerint',x=>x.G,'minor');row('EKHO-alap',x=>x.E,'minor')}
+  if(p.jog==='mb')row('Adóköteles jövedelem',x=>r(x.inc),'minor');
+  row('Számított szja (15%)',x=>x.szja0);
+  const L={jov:'Adójóváírás',anya:'Anyák kedvezménye',u25:'25 év alattiak kedvezménye',szem:'Személyi kedvezmény',hazas:'Első házasok kedvezménye',csal:'Családi kedvezmény az adóból'};
+  for(const k in L)if(c.u[k]||o.u[k])row(L[k],x=>x.u[k]||0,'minor',neg);
+  row('Fizetendő szja',x=>x.szja);
+  if(c.jar0||o.jar0){row('TB-járulék (18,5%)',x=>x.jar0);
+    if(c.csalJar||o.csalJar){row('Családi kedvezmény a járulékból',x=>x.csalJar,'minor',neg);row('Fizetendő járulék',x=>x.jar)}}
+  if(c.ek)row(`EKHO (${pct(c.erate)})`,x=>x.ekhoT);
+  row('Nettó',x=>x.net,'tot');
+  sec(p.jog==='mb'?'Megbízó':'Munkáltató');
+  if(c.szocho0||o.szocho0){row('Szociális hozzájárulási adó (13%)',x=>x.szocho0);
+    if(c.szkAmt||o.szkAmt)row('Szocho-kedvezmény',x=>x.szkAmt,'minor',neg)}
+  if(c.szho0||o.szho0){row('Szakképzési hozzájárulás (1,5%)',x=>x.szho0);
+    if(c.szhoK||o.szhoK)row('Szakképzési hozzájárulás-kedvezmény',x=>x.szhoK,'minor',neg)}
+  row('Teljes bérköltség',x=>x.cost,'tot');
+  row('Éves bérköltség (×12)',x=>x.cost*12,'minor');
+  row('Éves nettó (×12)',x=>x.net*12,'minor');
+  $('tbl').tBodies[0].innerHTML=R.join('');
+  lastP=p;lastGross=gross;draw();
+}
+
+const s=$('svg');
+function draw(){
+  if(!lastP)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const p=lastP,max=Math.max(800000,Math.ceil(lastGross*2/100000)*100000);
+  const m={l:W<520?44:64,r:16,t:18,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const N=W<520?90:160,pts=[];for(let i=0;i<=N;i++){const g=max*i/N;const c=calc(p,g),o=calc(p,g,2026);pts.push([g,c.net,c.cost,o.net])}
+  const ymax=Math.max(...pts.map(q=>q[2]),max)*1.04||1;
+  const x=g=>m.l+g/max*iw,y=v=>m.t+ih-v/ymax*ih;
+  const path=k=>pts.map((q,i)=>(i?'L':'M')+x(q[0]).toFixed(1)+','+y(q[k]).toFixed(1)).join('');
+  const lab=v=>v>=1e6?(v/1e6).toLocaleString('hu-HU')+' M':v/1000+' e';
+  const xs=[100000,200000,250000,500000,1000000,2000000,5000000].find(st=>max/st<=(W<520?4:8));
+  const ys=[100000,200000,250000,500000,1000000,2000000,5000000].find(st=>ymax/st<=5);
+  let g='';
+  for(let v=0;v<=max;v+=xs){const X=x(v);g+=`<line x1="${X}" x2="${X}" y1="${m.t}" y2="${m.t+ih}" stroke="currentColor" opacity=".08"/><text x="${X}" y="${H-10}" font-size="12" text-anchor="middle" fill="currentColor" opacity=".6">${lab(v)}</text>`}
+  for(let v=0;v<=ymax;v+=ys){const Y=y(v);g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${Y}" y2="${Y}" stroke="currentColor" opacity=".08"/><text x="${m.l-8}" y="${Y+4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${lab(v)}</text>`}
+  g+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(max)}" y2="${y(max)}" stroke="currentColor" opacity=".3" stroke-dasharray="4 4"/>`;
+  g+=`<path d="${path(2)}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+  g+=`<path d="${path(3)}" fill="none" stroke="var(--green)" stroke-width="2" stroke-dasharray="6 4" opacity=".75"/>`;
+  g+=`<path d="${path(1)}" fill="none" stroke="var(--green)" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const cur=calc(p,lastGross),cx=x(cur.B),cy=y(cur.net);
+  if(cur.B<=max){const right=cx<m.l+iw*.6;g+=`<line x1="${cx}" x2="${cx}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--green)" opacity=".45"/><circle cx="${cx}" cy="${cy}" r="6" fill="#b8f5d0" stroke="#0a7d45" stroke-width="3"/><text x="${right?cx+12:cx-12}" y="${cy+24}" font-size="13" font-weight="600" text-anchor="${right?'start':'end'}" fill="currentColor">${ft(cur.net)}</text>`}
+  s.innerHTML=g;s.style.color='var(--ink)';
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+/* ---- EKHO-optimalizáló ---- */
+const SAMPLE=[
+  {n:'Vezetőedző',g:900000,k:2,j:true,f:false},
+  {n:'Erőnléti edző (főállás máshol)',g:450000,k:0,j:true,f:true},
+  {n:'Utánpótlás-edző',g:520000,k:1,j:true,f:false},
+  {n:'Szakosztályi koordinátor',g:600000,k:0,j:false,f:false}];
+let rows=SAMPLE.map(x=>({...x}));
+function teamCalc(row){
+  const base=read();
+  const q={...base,jog:'mv',hours:40,elt:row.k,kedv:row.k,beteg:0,share:100,mother:'0',u25:false,hazas:false,szem:false,szk:'',ekho:false,erate:.15};
+  const norm=calc(q,row.g);
+  let mode='normál',best=norm;
+  if(row.j){
+    const em=row.f?'full':(row.g>base.mw?'mw':null);
+    if(em){best=calc({...q,ekho:true,emode:em},row.g);mode=em==='full'?'teljes EKHO':'minimálbér felett EKHO'}
+  }
+  return {norm,best,mode};
+}
+function renderTeam(){
+  const tb=$('team').tBodies[0];let tn=0,tb2=0,cn=0,cb=0,flag=false;
+  tb.innerHTML=rows.map((x,i)=>{const t=teamCalc(x);tn+=t.norm.net;tb2+=t.best.net;cn+=t.norm.cost;cb+=t.best.cost;if(t.best.E*12>60e6)flag=true;
+    return `<tr data-i="${i}"><td><input type="text" data-k="n" value="${esc(x.n)}" aria-label="Munkatárs neve" style="width:230px"></td>
+    <td class="n"><input type="number" data-k="g" min="0" step="1000" value="${x.g}" aria-label="Bruttó" style="width:130px;text-align:right"></td>
+    <td class="n"><input type="number" data-k="k" min="0" max="15" value="${x.k}" aria-label="Gyermekek száma" style="width:70px;text-align:right"></td>
+    <td class="c"><input type="checkbox" data-k="j" ${x.j?'checked':''} aria-label="EKHO-jogosult"></td>
+    <td class="c"><input type="checkbox" data-k="f" ${x.f?'checked':''} ${x.j?'':'disabled'} aria-label="Máshol főállás"></td>
+    <td><span class="tag${t.mode!=='normál'?' on':''}">${t.mode}</span></td>
+    <td class="n">${ft(t.norm.net)}</td><td class="n">${ft(t.best.net)}</td><td class="n">${ft(t.norm.cost)}</td><td class="n">${ft(t.best.cost)}</td>
+    <td class="n">${t.norm.cost-t.best.cost?ft(t.norm.cost-t.best.cost):'–'}</td>
+    <td><button type="button" class="del" data-del="${i}" aria-label="Sor törlése">×</button></td></tr>`}).join('');
+  $('team').tFoot.innerHTML=`<tr><td colspan="6">Összesen (${rows.length} fő)</td><td class="n">${ft(tn)}</td><td class="n">${ft(tb2)}</td><td class="n">${ft(cn)}</td><td class="n">${ft(cb)}</td><td class="n">${ft(cn-cb)}</td><td></td></tr>`;
+  $('sum').innerHTML=`<div><b>${ft(cn)}</b><span>havi bérköltség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi bérköltség javasolt módokkal</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb2-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:'');
+  try{localStorage.setItem('berkalk2027team',JSON.stringify(rows))}catch(e){}
+}
+$('team').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr[data-i]');if(!tr)return;const x=rows[+tr.dataset.i],k=el.dataset.k;
+  if(k==='n')x.n=el.value;else if(k==='g')x.g=Math.max(0,+el.value||0);else if(k==='k')x.k=Math.max(0,r(+el.value||0));else if(k==='j'){x.j=el.checked;if(!x.j)x.f=false}else if(k==='f')x.f=el.checked;
+  $('sampleNote').hidden=true;renderTeam()});
+$('team').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;rows.splice(+b.dataset.del,1);renderTeam()});
+$('addRow').addEventListener('click',()=>{rows.push({n:'Új munkatárs',g:+$('mw').value||347000,k:0,j:true,f:false});renderTeam()});
+$('resetRows').addEventListener('click',()=>{rows=SAMPLE.map(x=>({...x}));$('sampleNote').hidden=false;renderTeam()});
+
+/* ---- mentés, események ---- */
+function save(p){try{localStorage.setItem('berkalk2027',JSON.stringify({...p,dir}))}catch(e){}}
+try{const p=JSON.parse(localStorage.getItem('berkalk2027')||'null');if(p){ids.forEach(i=>{const e=$(i);if(!e||p[i]===undefined)return;if(e.type==='checkbox')e.checked=!!p[i];else e.value=p[i]});
+  for(const [n,v] of [['mother',p.mother],['emode',p.emode]]){const el=document.querySelector(`input[name=${n}][value="${v}"]`);if(el)el.checked=true}
+  if(p.dir==='n')dir='n'}}catch(e){}
+try{const t=JSON.parse(localStorage.getItem('berkalk2027team')||'null');if(Array.isArray(t)){rows=t;$('sampleNote').hidden=true}}catch(e){}
+function setDir(d){dir=d;$('dirG').setAttribute('aria-pressed',d==='g');$('dirN').setAttribute('aria-pressed',d==='n');$('grossBox').hidden=d!=='g';$('netBox').hidden=d!=='n';$('presets').hidden=d!=='g';render()}
+$('dirG').addEventListener('click',()=>setDir('g'));$('dirN').addEventListener('click',()=>setDir('n'));
+$('jog').addEventListener('change',()=>{if($('jog').value==='ny')$('erate').value='0.095'});
+$('form').addEventListener('input',()=>{render();renderTeam()});$('form').addEventListener('change',()=>{render();renderTeam()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('gross').value=b.dataset.v;render()});
+setDir(dir);renderTeam();
+}
+</script>
+</body>
+</html>
