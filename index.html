@@ -235,10 +235,9 @@ td.up{color:var(--green)}
 <section class="band" id="csapat" style="padding-top:0"><div class="wrap">
   <h2>EKHO-optimalizáló: mennyit hoz a csapatnak?</h2>
   <p style="max-width:72ch;margin:0 0 6px">Vigye fel az EKHO-ra jogosult (pl. edző, sportszakember) és a többi munkatársat. Jogosultaknál a kalkulátor a legkedvezőbb megengedett módot választja: teljes EKHO, ha máshol van főállása, egyébként minimálbérig általános adózás, felette EKHO. Munkaviszony, 2027-es szabályok, gyermekenként családi kedvezmény (100%-ban a munkatársnál).</p>
-  <p class="hint" id="sampleNote">A kiinduló sorok mintaadatok – írja át vagy törölje őket.</p>
   <div class="sum" id="sum"></div>
   <div class="team scroll"><table id="team"><thead><tr><th>Munkatárs / pozíció</th><th class="n">Bruttó (Ft)</th><th class="n">Gyermek</th><th>EKHO-jogosult</th><th>Máshol főállás</th><th>Javasolt mód</th><th class="n">Nettó normál</th><th class="n">Nettó javasolt</th><th class="n">Bérköltség normál</th><th class="n">Bérköltség javasolt</th><th class="n">Megtakarítás / hó</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-  <div class="tools"><button type="button" class="btn" id="addRow">+ Új munkatárs</button><button type="button" class="btn" id="resetRows">Mintaadatok visszaállítása</button></div>
+  <div class="tools"><button type="button" class="btn" id="addRow">+ Új munkatárs</button><button type="button" class="btn" id="resetRows">Összes sor törlése</button></div>
 </div></section>
 
 <style>
@@ -444,12 +443,7 @@ function draw(){
 const ro=new ResizeObserver(draw);ro.observe(s);
 
 /* ---- EKHO-optimalizáló ---- */
-const SAMPLE=[
-  {n:'Vezetőedző',g:900000,k:2,j:true,f:false},
-  {n:'Erőnléti edző (főállás máshol)',g:450000,k:0,j:true,f:true},
-  {n:'Utánpótlás-edző',g:520000,k:1,j:true,f:false},
-  {n:'Szakosztályi koordinátor',g:600000,k:0,j:false,f:false}];
-let rows=SAMPLE.map(x=>({...x}));
+let rows=[];
 function teamCalc(row){
   const base=read();
   const q={...base,jog:'mv',hours:40,elt:row.k,kedv:row.k,beteg:0,share:100,mother:'0',u25:false,hazas:false,szem:false,szk:'',ekho:false,erate:.15};
@@ -463,7 +457,8 @@ function teamCalc(row){
 }
 function renderTeam(){
   const tb=$('team').tBodies[0];let tn=0,tb2=0,cn=0,cb=0,flag=false;
-  tb.innerHTML=rows.map((x,i)=>{const t=teamCalc(x);tn+=t.norm.net;tb2+=t.best.net;cn+=t.norm.cost;cb+=t.best.cost;if(t.best.E*12>60e6)flag=true;
+  if(!rows.length){tb.innerHTML='<tr><td colspan="12" style="padding:22px 10px;color:var(--mute)">Még nincs munkatárs. Az „+ Új munkatárs” gombbal vegyen fel sort.</td></tr>'}
+  else tb.innerHTML=rows.map((x,i)=>{const t=teamCalc(x);tn+=t.norm.net;tb2+=t.best.net;cn+=t.norm.cost;cb+=t.best.cost;if(t.best.E*12>60e6)flag=true;
     return `<tr data-i="${i}"><td><input type="text" data-k="n" value="${esc(x.n)}" aria-label="Munkatárs neve" style="width:230px"></td>
     <td class="n"><input type="number" data-k="g" min="0" step="1000" value="${x.g}" aria-label="Bruttó" style="width:130px;text-align:right"></td>
     <td class="n"><input type="number" data-k="k" min="0" max="15" value="${x.k}" aria-label="Gyermekek száma" style="width:70px;text-align:right"></td>
@@ -475,21 +470,21 @@ function renderTeam(){
     <td><button type="button" class="del" data-del="${i}" aria-label="Sor törlése">×</button></td></tr>`}).join('');
   $('team').tFoot.innerHTML=`<tr><td colspan="6">Összesen (${rows.length} fő)</td><td class="n">${ft(tn)}</td><td class="n">${ft(tb2)}</td><td class="n">${ft(cn)}</td><td class="n">${ft(cb)}</td><td class="n">${ft(cn-cb)}</td><td></td></tr>`;
   $('sum').innerHTML=`<div><b>${ft(cn)}</b><span>havi bérköltség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi bérköltség javasolt módokkal</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb2-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:'');
-  try{localStorage.setItem('berkalk2027team',JSON.stringify(rows))}catch(e){}
+  try{localStorage.setItem('berkalk2027team2',JSON.stringify(rows))}catch(e){}
 }
 $('team').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr[data-i]');if(!tr)return;const x=rows[+tr.dataset.i],k=el.dataset.k;
   if(k==='n')x.n=el.value;else if(k==='g')x.g=Math.max(0,+el.value||0);else if(k==='k')x.k=Math.max(0,r(+el.value||0));else if(k==='j'){x.j=el.checked;if(!x.j)x.f=false}else if(k==='f')x.f=el.checked;
-  $('sampleNote').hidden=true;renderTeam()});
+  renderTeam()});
 $('team').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;rows.splice(+b.dataset.del,1);renderTeam()});
 $('addRow').addEventListener('click',()=>{rows.push({n:'Új munkatárs',g:+$('mw').value||347000,k:0,j:true,f:false});renderTeam()});
-$('resetRows').addEventListener('click',()=>{rows=SAMPLE.map(x=>({...x}));$('sampleNote').hidden=false;renderTeam()});
+$('resetRows').addEventListener('click',()=>{rows=[];renderTeam()});
 
 /* ---- mentés, események ---- */
 function save(p){try{localStorage.setItem('berkalk2027',JSON.stringify({...p,dir}))}catch(e){}}
 try{const p=JSON.parse(localStorage.getItem('berkalk2027')||'null');if(p){ids.forEach(i=>{const e=$(i);if(!e||p[i]===undefined)return;if(e.type==='checkbox')e.checked=!!p[i];else e.value=p[i]});
   for(const [n,v] of [['mother',p.mother],['emode',p.emode]]){const el=document.querySelector(`input[name=${n}][value="${v}"]`);if(el)el.checked=true}
   if(p.dir==='n')dir='n'}}catch(e){}
-try{const t=JSON.parse(localStorage.getItem('berkalk2027team')||'null');if(Array.isArray(t)){rows=t;$('sampleNote').hidden=true}}catch(e){}
+try{const t=JSON.parse(localStorage.getItem('berkalk2027team2')||'null');if(Array.isArray(t))rows=t}catch(e){}
 function setDir(d){dir=d;$('dirG').setAttribute('aria-pressed',d==='g');$('dirN').setAttribute('aria-pressed',d==='n');$('grossBox').hidden=d!=='g';$('netBox').hidden=d!=='n';$('presets').hidden=d!=='g';render()}
 $('dirG').addEventListener('click',()=>setDir('g'));$('dirN').addEventListener('click',()=>setDir('n'));
 $('jog').addEventListener('change',()=>{if($('jog').value==='ny')$('erate').value='0.095'});
