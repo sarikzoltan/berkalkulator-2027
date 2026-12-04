@@ -252,7 +252,7 @@ td.up{color:var(--green)}
         <div class="f"><label for="tSE">Saját tőke (Ft)</label><input id="tSE" type="number" min="0" step="1000" value="19302000"></div>
         <div class="f"><label for="tJT">Jegyzett tőke és lekötött tartalék (Ft)</label><input id="tJT" type="number" min="0" step="1000" value="0"><p class="hint">A cégkivonatból; ez nem fizethető ki osztalékként.</p></div>
         <div class="f"><label for="tCash">Pénzeszközök (Ft)</label><input id="tCash" type="number" min="0" step="1000" value="1659000"><p class="hint">Ennél többet csak eszköz értékesítésével vagy természetben lehet kifizetni.</p></div>
-        <div class="f"><label for="tRev">A tag munkájából várható éves árbevétel 2027-től (Ft/év)</label><input id="tRev" type="number" min="0" step="100000" value="3300000"></div>
+        <div class="f"><label for="tRev">Új éves árbevétel a tag munkájából (Ft/év, opcionális)</label><input id="tRev" type="number" min="0" step="100000" value="0"><p class="hint">0 esetén csak a felhalmozott pénz kivételét optimalizálja.</p></div>
       </div>
     </div>
     <div class="card">
@@ -282,11 +282,11 @@ td.up{color:var(--green)}
       <div id="tWarn"></div>
     </div>
     <div class="scroll"><table class="sc" id="tTbl"><thead><tr><th>Megoldás a felhalmozott pénzre</th><th class="n">A tagnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
-    <h3 style="font-size:18px;margin:22px 0 0">2027-től: a tag munkájából származó új bevétel</h3>
-    <div class="scroll"><table class="sc" id="tFut"><thead><tr><th>Megoldás évente</th><th class="n">A tagnál marad / év</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
-    <h3 style="font-size:18px;margin:22px 0 0">2027 egészében: felhalmozott pénz + az évi munka együtt</h3>
+    <div id="tFutBox"><h3 style="font-size:18px;margin:22px 0 0">Az új bevétel évente: hogyan számlázzon a tag?</h3>
+    <div class="scroll"><table class="sc" id="tFut"><thead><tr><th>Megoldás évente</th><th class="n">A tagnál marad / év</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div></div>
+    <h3 style="font-size:18px;margin:22px 0 0">Egy év alatt: a felhalmozott pénz (és ha van, az új bevétel) együtt</h3>
     <p class="hint" style="margin:4px 0 0">Ugyanabban az évben a munkáért kapott bér vagy díj is beleszámít az osztalék szocho-plafonjába, ezért a vegyes megoldások olcsóbbak lehetnek. Munkaviszonyban a tag nem társas vállalkozó, így nincs minimálbér utáni minimumjárulék; részmunkaidőben a bér a garantált bérminimum (396 000 Ft) arányos része, a járulékalap legalább a minimálbér 30%-a. A társaság saját tőkéje nem csökkenhet a jegyzett tőke alá.</p>
-    <div class="scroll"><table class="sc" id="tPlanY"><thead><tr><th>Terv 2027-re</th><th class="n">A tagnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="sc" id="tPlanY"><thead><tr><th>Terv egy évre</th><th class="n">A tagnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
     <p class="hint" id="tNote"></p>
   </div>
   </div>
@@ -615,6 +615,7 @@ function plan(o){
   const MW=o.mw,R=o.tRev,T=Math.max(0,o.tSE-o.tJT),share=Math.min(100,o.tShare)/100,capB=Math.max(0,24*MW-o.tOther),minB=12*MW,out=[];
   const pay=G=>o.tSplit?G:G*share;
   const divTax=(D,used)=>.15*D+.13*Math.min(D,Math.max(0,capB-used));
+  {const D=pay(T+.91*R);const n=D-divTax(D,0);out.push({name:R>0?'Minden osztalékként, egy összegben (a tag nem dolgozik a Bt-ben)':'Osztalék egy összegben',net:n,tax:T+R-n,sub:`osztalék ${ft(D)}`+(R>0?'; csak akkor, ha nem a tag végzi személyesen a munkát':''),hyp:R>0})}
   // a) a Bt számláz, a tag munkaviszonyban (teljes vagy részmunkaidő), a többi osztalék
   {const GBM=396000;let best=null;const cand=[];for(let w=Math.ceil(.3*MW/1000)*1000;w<=GBM;w+=1000)cand.push(w);
    for(const w of cand){const W=12*w,jb=12*Math.max(w,.3*MW),cost=W+.145*jb,res=R-cost;const tao=.09*Math.max(0,res);const pool=T+res-tao;if(pool<0)continue;const D=pay(pool);
@@ -653,9 +654,10 @@ function trender(){
   $('tWarn').innerHTML=w.map(t=>`<p class="warn">${t}</p>`).join('');
   $('tTbl').tBodies[0].innerHTML=c.out.map(s=>s.na?`<tr class="na"><td>${s.name}<small>${s.na}</small></td><td class="n">–</td><td class="n">–</td></tr>`:
     `<tr class="${s===top?'best':''}"><td><b>${s.name}</b>${s.risk?' <span class="tag">kockázatos</span>':''}<small>${s.sub}</small><div class="bar2" style="width:${Math.max(2,s.net/mx*100)}%"></div></td><td class="n"><b>${ft(s.net)}</b><small>${s===top?'javasolt':''}</small></td><td class="n">${ft(s.tax)}<small>${s.base?pct(s.tax/s.base):''}</small></td></tr>`).join('');
+  $('tFutBox').hidden=!(o.tRev>0);
   const F=future(o);const fm=F.length?Math.max(...F.filter(x=>!x.hyp&&!x.na).map(x=>x.net)):0;const fmax=F.length?Math.max(...F.map(x=>x.net)):1;
   $('tFut').tBodies[0].innerHTML=F.map(x=>x.na?`<tr class="na"><td>${x.name}<small>${x.note}</small></td><td class="n">–</td><td class="n">–</td></tr>`:`<tr class="${!x.hyp&&x.net===fm?'best':x.hyp?'na':''}"><td><b>${x.name}</b>${x.note?`<small>${x.note}</small>`:''}<div class="bar2" style="width:${Math.max(2,x.net/fmax*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b></td><td class="n">${ft(x.tax)}<small>${o.tRev?pct(x.tax/o.tRev):''}</small></td></tr>`).join('');
-  {const P=plan(o);const pm=Math.max(...P.map(x=>x.net));$('tPlanY').tBodies[0].innerHTML=P.map(x=>`<tr class="${x.net===pm?'best':''}"><td><b>${x.name}</b><small>${x.sub}</small><div class="bar2" style="width:${Math.max(2,x.net/pm*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b><small>${x.net===pm?'legjobb':ft(x.net-pm)}</small></td><td class="n">${ft(x.tax)}</td></tr>`).join('')}
+  {const P=plan(o).filter(x=>o.tRev>0||!/megbízás|Átalányadós/.test(x.name));const pm=Math.max(...P.filter(x=>!x.hyp).map(x=>x.net));$('tPlanY').tBodies[0].innerHTML=P.map(x=>`<tr class="${x.hyp?'na':x.net===pm?'best':''}"><td><b>${o.tRev>0?x.name:x.name.replace('A Bt. számláz, a tag ','A tag ')}</b>${!(o.tRev>0)&&/munkaviszony|díjat/.test(x.name)?' <span class="tag">csak tényleges munkáért</span>':''}<small>${x.sub}</small><div class="bar2" style="width:${Math.max(2,x.net/pm*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b><small>${x.net===pm?'legjobb':ft(x.net-pm)}</small></td><td class="n">${ft(x.tax)}</td></tr>`).join('')}
   $('tNote').textContent=(o.tJob?'':'Más munkaviszony nélkül a minimumjárulék nem elveszett pénz: társadalombiztosítást (egészségügyi ellátás, nyugdíjjogosultság) ad; biztosítás nélkül egyébként egészségügyi szolgáltatási járulékot kellene fizetni. ')+'Ha a tag a társaság nevében személyesen végzi a munkát, társas vállalkozónak minősül; ha nincs máshol legalább heti 36 órás munkaviszonya, havonta minimálbér utáni járulék- és szochofizetés kötelező. Érdemes a könyvelővel ellenőrizni, hogy ez a korábbi években rendben volt-e.';
 }
 const tsched=()=>{clearTimeout(tt);tt=setTimeout(trender,120)};
