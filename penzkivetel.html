@@ -27,6 +27,25 @@ h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin:0 0 14px;font-weight:
 </style>
 </head>
 <body>
+<style>
+.det{border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}
+.det summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-weight:600;font-size:15px}
+.det summary::-webkit-details-marker{display:none}
+.det summary::before{content:"+";font-weight:700;width:1em;flex:none}
+.det[open] summary::before{content:"−"}
+.det summary span.t{flex:1}
+.det summary b{white-space:nowrap}
+.det.best{background:color-mix(in srgb,var(--mint) 35%,transparent)}
+.det h4{margin:12px 0 4px;font-size:14px}
+.det p,.det li{font-size:14px;line-height:1.5}
+.det ul,.det ol{margin:4px 0 8px;padding-left:20px}
+.det .calc{width:100%;border-collapse:collapse;font-size:14px}
+.det .calc td{padding:5px 0;border-bottom:1px solid var(--line)}
+.det .calc td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.det .calc tr.eq td{font-weight:700}
+.det .pc{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.det .pc{grid-template-columns:1fr}}
+</style>
 
 <style>
 .top{padding-bottom:8px}.top p{margin:10px 0 0;color:var(--mute);max-width:72ch}
@@ -173,6 +192,8 @@ td.up{color:var(--green)}
     <h2 style="margin:22px 0 6px;font-size:20px">Az összes lehetőség</h2>
     <div class="scroll"><table class="sc" id="tTbl"><thead><tr><th>Lehetőség</th><th class="n">A tagnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
     <p class="hint" id="tNote"></p>
+    <h2 style="margin:22px 0 6px;font-size:20px">Az egyes lehetőségek részletesen</h2>
+    <div id="tDet"></div>
   </div>
 </div></main>
 
@@ -210,33 +231,86 @@ const pct=n=>(n*100).toLocaleString('hu-HU',{maximumFractionDigits:1})+'%';
 const IDS=['tSE','tJT','tCash','tRev','tShare','tBasis','tOther','mw','tJob','tSplit','tWage','tMonths','tEu'];
 function read(){const o={};IDS.forEach(i=>{const e=$(i);o[i]=e.type==='checkbox'?e.checked:Math.max(0,+e.value||0)});o.mw=o.mw||347000;return o}
 const jov=(b,MW)=>Math.max(0,.06*Math.min(b,MW)-.06*Math.max(0,b-MW));
-function atalTax(rev,kh,mell,MW){if(rev<=0)return {t:0,J:0};const J=rev*(1-kh),ex=6*MW,b=Math.max(0,J-ex);if(mell)return {t:.465*b,J:b};const jb=Math.max(J,12*MW);return {t:.15*b+.315*jb,J:b}}
+const GBM=396000;
+function atalTax(rev,kh,mell,MW){if(rev<=0)return {t:0,J:0,szja:0,tb:0,sz:0,inc:0,ex:0};const J=rev*(1-kh),ex=6*MW,b=Math.max(0,J-ex);if(mell)return {t:.465*b,J:b,szja:.15*b,tb:.185*b,sz:.13*b,inc:J,ex};const tb=.185*Math.max(b,12*GBM),sz=.13*Math.max(b,1.125*12*GBM);return {t:.15*b+tb+sz,J:b,szja:.15*b,tb,sz,inc:J,ex}}
 function options(o){
-  const MW=o.mw,R=o.tRev,T=Math.max(0,o.tSE-o.tJT),share=Math.min(100,o.tShare)/100,capB=Math.max(0,24*MW-o.tOther),minB=12*MW,GBM=396000,out=[];
-  const pay=G=>o.tSplit?G:G*share;const tot=T+R;
-  const divTax=(D,used)=>.15*D+.13*Math.min(D,Math.max(0,capB-used));
-  const add=(x)=>{x.tax=tot-x.net;out.push(x)};
-  // 1. osztalék egy összegben
-  {const D=pay(T+.91*R),n=D-divTax(D,0);add({k:'div',name:o.tSplit?'Osztalék egy összegben, csak a tagnak':'Osztalék egy összegben, a vagyoni hozzájárulás arányában',net:n,sub:`${ft(D)} osztalék${o.tSplit?'':`; a többi tag ${ft(T+.91*R-D)}-ot kap`}${R>0?'; az új bevétellel együtt – csak akkor, ha nem a tag végzi személyesen a munkát':''}`,cond:R>0})}
-  // 2. kilépés / végelszámolás
-  {const G=pay(T),inc=Math.max(0,G-o.tBasis),n=G-(.15*inc+.13*Math.min(inc,capB));if(R===0)add({k:'exit',name:'Kilépés vagy végelszámolás (a tagnak járó vagyonrész)',net:n,sub:`a vagyoni hozzájárulás feletti ${ft(inc)} adóköteles`})}
-  // 3. két évre elosztva
-  if(R===0){const D=pay(T),per=D/2,n=D-2*(.15*per+.13*Math.min(per,capB));add({k:'two',name:'Osztalék két évre elosztva',net:n,sub:`évente ${ft(per)}`})}
-  // 4. részmunkaidős / teljes munkaidős munkabér + osztalék
-  {let best=null,full=null;for(let w=Math.ceil(.3*MW/1000)*1000;w<=GBM;w+=1000){const W=12*w,jb=12*Math.max(w,.3*MW),res=R-W-.145*jb,pool=T+res-.09*Math.max(0,res);if(pool<0)continue;const D=pay(pool);
-     const szja=Math.max(0,.15*W-12*(jov(w+o.tOther/12,MW)-jov(o.tOther/12,MW)));const n=W-szja-.185*jb+D-divTax(D,jb);const x={w,D,n,res};if(!best||n>best.n)best=x;if(w===GBM)full=x}
+  const MW=o.mw,R=o.tRev,T=Math.max(0,o.tSE-o.tJT),share=Math.min(100,o.tShare)/100,capB=Math.max(0,24*MW-o.tOther),out=[];
+  const pay=G=>o.tSplit?G:G*share;const tot=T+R;const who=o.tSplit?'csak a tagnak':`a ${nf.format(o.tShare)}%-os részesedés szerint`;
+  const dz=(D,used)=>.13*Math.min(D,Math.max(0,capB-used));
+  const divRows=(D,used)=>[['Osztalék ('+who+')',ft(D)],['− osztalék szja (15%)',ft(.15*D)],[`− szocho (13%, legfeljebb ${ft(Math.max(0,capB-used))} után)`,ft(dz(D,used))],['= nettó osztalék',ft(D-.15*D-dz(D,used))]];
+  const add=x=>{x.tax=tot-x.net;out.push(x)};
+  {const pre=R>0?[['Új bevétel nyeresége',ft(R)],['− társasági adó (9%)',ft(.09*R)]]:[];const D=pay(T+.91*R),n=D-.15*D-dz(D,0);
+   add({k:'div',name:o.tSplit?'Osztalék egy összegben, csak a tagnak':'Osztalék egy összegben, a vagyoni hozzájárulás arányában',net:n,sub:`${ft(D)} osztalék${o.tSplit?'':`; a többi tag ${ft(T+.91*R-D)}-ot kap`}`,cond:R>0,
+   calc:[['Felosztható saját tőke (eredménytartalék)',ft(T)],...pre,...divRows(D,0)]})}
+  if(R===0){const G=pay(T),inc=Math.max(0,G-o.tBasis),sz=.13*Math.min(inc,capB),n=G-.15*inc-sz;
+   add({k:'exit',name:'Kilépés vagy végelszámolás (a tagnak járó vagyonrész)',net:n,sub:`a vagyoni hozzájárulás feletti ${ft(inc)} adóköteles`,
+   calc:[['A tagnak járó vagyonrész',ft(G)],['− visszajáró vagyoni hozzájárulás (adómentes)',ft(Math.min(G,o.tBasis))],['= adóköteles rész',ft(inc)],['− szja (15%)',ft(.15*inc)],['− szocho (13%, plafonig)',ft(sz)],['= a tagnál marad',ft(n)]]})}
+  if(R===0){const D=pay(T),per=D/2,y=.15*per+.13*Math.min(per,capB),n=D-2*y;
+   add({k:'two',name:'Osztalék két évre elosztva',net:n,sub:`évente ${ft(per)}`,
+   calc:[['1. évben kifizetett osztalék',ft(per)],['− szja és szocho az 1. évben',ft(y)],['2. évben kifizetett osztalék',ft(per)],['− szja és szocho a 2. évben (a plafon újraindul)',ft(y)],['= a tagnál marad összesen',ft(n)]]})}
+  {let best=null,full=null;for(let w=Math.ceil(.3*MW/1000)*1000;w<=GBM;w+=1000){const W=12*w,jb=12*Math.max(w,.3*MW),res=R-W-.145*jb,tao=.09*Math.max(0,res),pool=T+res-tao;if(pool<0)continue;const D=pay(pool);
+     const cr=12*(jov(w+o.tOther/12,MW)-jov(o.tOther/12,MW)),szja=Math.max(0,.15*W-cr),netW=W-szja-.185*jb,n=netW+D-.15*D-dz(D,jb);
+     const x={w,W,jb,D,n,res,tao,pool,szja,netW};if(!best||n>best.n)best=x;if(w===GBM)full=x}
    const sub=x=>`havi ${ft(x.w)} bér (${x.w>=GBM?'teljes munkaidő':`kb. heti ${Math.max(1,Math.round(x.w/GBM*40))} óra`}), osztalék ${ft(x.D)}`;
-   if(best)add({k:'pt',name:'Részmunkaidős munkabér a Bt-ben + a többi osztalék',net:best.n,sub:sub(best),work:R===0});
-   if(full)add({k:'ft',name:'Teljes munkaidős munkabér a Bt-ben + a többi osztalék',net:full.n,sub:sub(full),work:R===0})}
-  // 5. társas vállalkozói díj + osztalék
-  {let best=null;for(let F=0;F<=Math.max(R,minB)+1;F+=10000){const b=o.tJob?F:Math.max(F,minB),res=R-F-.145*b,pool=T+res-.09*Math.max(0,res);if(pool<0)continue;const D=pay(pool);const n=F-.15*F-.185*b+D-divTax(D,F);if(!best||n>best.n)best={F,n,D}}
-   if(best)add({k:'tv',name:'Közreműködői díj társas vállalkozóként + a többi osztalék',net:best.n,sub:`díj ${ft(best.F)}/év${o.tJob?'':`, járulékalap legalább ${ft(minB)}`}, osztalék ${ft(best.D)}`,work:R===0})}
+   const calc=x=>[['Felosztható saját tőke (eredménytartalék)',ft(T)],...(R>0?[['+ új bevétel',ft(R)]]:[]),['− bruttó bér (12 hónap × '+ft(x.w)+')',ft(x.W)],['− szocho és szakképzési hozzájárulás a bér után (14,5%)',ft(.145*x.jb)],...(x.tao?[['− társasági adó a maradék nyereségen',ft(x.tao)]]:[]),['= osztalékra marad',ft(x.pool)],
+     ['A bérből: − szja (15%, adójóváírás után)',ft(x.szja)],['A bérből: − TB-járulék (18,5%)',ft(.185*x.jb)],['= nettó bér',ft(x.netW)],...divRows(x.D,x.jb),['= a tagnál marad összesen',ft(x.n)]];
+   if(best)add({k:'pt',name:'Részmunkaidős munkabér a Bt-ben + a többi osztalék',net:best.n,sub:sub(best),work:R===0,calc:calc(best)});
+   if(full)add({k:'ft',name:'Teljes munkaidős munkabér a Bt-ben + a többi osztalék',net:full.n,sub:sub(full),work:R===0,calc:calc(full)})}
+  {let best=null;const mb=12*GBM;for(let F=0;F<=Math.max(R,mb)+1;F+=10000){const b=o.tJob?F:Math.max(F,mb),sb=o.tJob?F:Math.max(F,1.125*mb),res=R-F-.145*sb,tao=.09*Math.max(0,res),pool=T+res-tao;if(pool<0)continue;const D=pay(pool);const n=F-.15*F-.185*b+D-.15*D-dz(D,F);if(!best||n>best.n)best={F,b,sb,n,D,tao,pool}}
+   if(best)add({k:'tv',name:'Közreműködői díj társas vállalkozóként + a többi osztalék',net:best.n,sub:`díj ${ft(best.F)}/év${o.tJob?'':`, járulékalap legalább ${ft(mb)}`}, osztalék ${ft(best.D)}`,work:R===0,
+   calc:[['Felosztható saját tőke (eredménytartalék)',ft(T)],...(R>0?[['+ új bevétel',ft(R)]]:[]),['− személyes közreműködői díj',ft(best.F)],[`− szocho és szakképzési hozzájárulás (14,5%${o.tJob?'':', legalább a garantált bérminimum 112,5%-a után'})`,ft(.145*best.sb)],...(best.tao?[['− társasági adó',ft(best.tao)]]:[]),['= osztalékra marad',ft(best.pool)],['A díjból: − szja (15%)',ft(.15*best.F)],[`A díjból: − TB-járulék (18,5%${o.tJob?'':', legalább a garantált bérminimum után'})`,ft(.185*best.b)],...divRows(best.D,best.F),['= a tagnál marad összesen',ft(best.n)]]})}
   if(R>0){
-   {const G=R/(1+.13*.9),J=.9*G,ins=J/12>=.3*MW,mn=G-.15*J-(ins?.185*J:0),D=pay(T),n=mn+D-divTax(D,J);add({k:'mb',name:'Közvetlen megbízás a megrendelővel + osztalék a tartalékból',net:n,sub:`megbízási díj ${ft(G)} (a megrendelő változatlan költséggel), osztalék ${ft(D)}`})}
-   {const a=atalTax(R,.45,o.tJob,MW),D=pay(T),n=R-a.t+D-divTax(D,a.J);add({k:'at',name:'Átalányadós egyéni vállalkozó + osztalék a tartalékból',net:n,sub:`számla ${ft(R)}, osztalék ${ft(D)}`})}
+   {const G=R/(1+.13*.9),J=.9*G,ins=J/12>=.3*MW,szja=.15*J,tb=ins?.185*J:0,mn=G-szja-tb,D=pay(T),n=mn+D-.15*D-dz(D,J);
+    add({k:'mb',name:'Közvetlen megbízás a megrendelővel + osztalék a tartalékból',net:n,sub:`megbízási díj ${ft(G)} (a megrendelő változatlan költséggel), osztalék ${ft(D)}`,
+    calc:[['A megrendelő költsége (változatlan)',ft(R)],['− a megrendelő szochója (13% a díj 90%-a után)',ft(R-G)],['= megbízási díj',ft(G)],['− 10% költséghányad után szja (15%)',ft(szja)],['− TB-járulék (18,5%)',ft(tb)],['= nettó díj',ft(mn)],...divRows(D,J),['= a tagnál marad összesen',ft(n)]]})}
+   {const a=atalTax(R,.45,o.tJob,MW),D=pay(T),n=R-a.t+D-.15*D-dz(D,a.J);
+    add({k:'at',name:'Átalányadós egyéni vállalkozó + osztalék a tartalékból',net:n,sub:`számla ${ft(R)}, osztalék ${ft(D)}`,
+    calc:[['Számlázott bevétel',ft(R)],['Jövedelem (a bevétel 55%-a)',ft(a.inc)],['− adómentes rész (a minimálbér hatszorosa)',ft(Math.min(a.inc,a.ex))],['= adóköteles jövedelem',ft(a.J)],['− szja (15%)',ft(a.szja)],[`− TB-járulék (18,5%${o.tJob?'':', legalább a garantált bérminimum után'})`,ft(a.tb)],[`− szocho (13%${o.tJob?'':', legalább a garantált bérminimum 112,5%-a után'})`,ft(a.sz)],['= nettó a vállalkozásból',ft(R-a.t)],...divRows(D,a.J),['= a tagnál marad összesen',ft(n)]]})}
    out.push({k:'kata',name:'Új KATA',na:'Nem működik, ha a bevétel legalább fele egyetlen megrendelőtől származik.'})}
   return {T,out}
 }
+const INFO={
+ div:{what:'A tagok a már elfogadott beszámoló alapján határozatban döntenek arról, hogy a korábbi évek adózott nyereségét (az eredménytartalékot) osztalékként kifizetik. A Bt. kifizetőként levonja és befizeti az adót, a tagnak a nettót utalja.',
+  how:['A tagok határozatot hoznak az osztalékról a beszámoló alapján.','A Bt. levonja a 15% szja-t és a 13% szochót, és bevallja (08-as bevallás).','A nettó összeget átutalja a tagnak, vagy eszközt ad át természetbeni osztalékként.'],
+  pro:['A legkisebb közteher: a szocho csak egy éves plafonig jár.','Nem kell hozzá munkát igazolni – ez a korábbi évek pénzének természetes útja.','Egyetlen lépésben lezárható.'],
+  con:['Nem ad biztosítási jogviszonyt: sem egészségügyi ellátást, sem nyugdíjat.','A teljes összeg csak akkor jár a tagnak, ha a társasági szerződés eltérő nyereségfelosztást rögzít.','A kifizetéshez pénz kell: ha a pénzeszköz kevés, eszközt kell eladni vagy természetben kiadni.'],
+  need:['Tagi határozat az osztalékról.','Ha csak ő kapja: a társasági szerződés módosítása (ügyvédi ellenjegyzés, cégbírósági bejelentés).','Könyvelő: osztalék-elszámolás és 08-as bevallás.']},
+ exit:{what:'A tag kilép a Bt-ből (vagy a Bt. végelszámolással megszűnik), és megkapja a részesedésére jutó vagyont. A vagyoni hozzájárulása adómentesen jár vissza, a feletti rész az osztalékkal azonos módon adózik.',
+  how:['A tagok megállapodnak a kilépésről és az elszámolásról.','A Bt. kifizeti (vagy természetben kiadja) a tagnak járó vagyonrészt.','A Bt. levonja az adót, a cégjegyzékből törlik a tagot.'],
+  pro:['Ugyanakkora közteher, mint az egyösszegű osztaléknál.','A vagyoni hozzájárulás adómentesen visszajár.'],
+  con:['A tag kikerül a Bt-ből: utána a Bt-n keresztül nem dolgozhat tovább.','Az elszámolás a részesedés tényleges értékén alapul – vita lehet róla.','A Bt-ben kell maradnia legalább egy bel- és egy kültagnak.'],
+  need:['Társasági szerződés módosítása, elszámolás a többi taggal.','Ügyvéd és könyvelő.']},
+ two:{what:'Ugyanaz az osztalék, de két részletben, két naptári évben fizetik ki.',
+  how:['Az 1. évben a felosztható összeg felét, a 2. évben a másik felét fizetik ki.'],
+  pro:['Egyszerre kevesebb pénz kell a Bt-ben.'],
+  con:['Drágább: a szocho-plafon minden évben újraindul, ezért kétszer kell szochót fizetni.'],
+  need:['Két tagi határozat, két kifizetés és bevallás.']},
+ pt:{what:'A tag munkaszerződéssel, részmunkaidőben dolgozik a Bt-nek (például oktat), ezért bért kap; a felhalmozott pénz többi része osztalékként jár neki. A bér beszámít az osztalék szocho-plafonjába, így az osztalék szochója annyival kisebb.',
+  how:['Munkaszerződés a Bt. és a tag között, bejelentés a NAV-hoz.','Havi bérszámfejtés: a Bt. levonja az szja-t és a járulékot, és megfizeti a szochót.','Év végén vagy a beszámoló után a többi pénz osztalékként.'],
+  pro:['Biztosítási jogviszony: egészségügyi ellátás, nyugdíjjogosultsági idő, nem kell egészségügyi szolgáltatási járulékot fizetni.','Kis bérnél szinte nem kerül többe, mint a tiszta osztalék.'],
+  con:['Csak a kifizetés évében ténylegesen végzett munkáért fizethető.','Minimálbér alatti bérnél a nyugdíj összegéhez csak arányos szolgálati idő számít.','Havi adminisztráció.'],
+  need:['Munkaszerződés, munkaköri leírás, munkaidő-nyilvántartás.','Könyvelő: bérszámfejtés.']},
+ ft:{what:'Mint a részmunkaidős változat, de teljes munkaidőben, legalább a garantált bérminimummal (felsőfokú végzettséget igénylő oktatói munka).',
+  how:['Munkaszerződés heti 40 órára, havi bérszámfejtés, a többi pénz osztalékként.'],
+  pro:['Teljes szolgálati idő a nyugdíj összegéhez is.','Teljes körű biztosítás.'],
+  con:['Drágább, mint a részmunkaidő: a bér jobban terhelt, mint az osztalék.','Valódi, teljes munkaidős munka kell.'],
+  need:['Munkaszerződés, munkaidő-nyilvántartás, bérszámfejtés.']},
+ tv:{what:'Ha a tag munkaszerződés nélkül, személyesen dolgozik a Bt-ben, társas vállalkozónak minősül. Ilyenkor – ha máshol nincs legalább heti 36 órás munkaviszonya – akkor is fizetni kell utána a minimumjárulékot (felsőfokú végzettséget igénylő munkánál a garantált bérminimum után), ha díjat nem vesz fel.',
+  how:['A tagot társas vállalkozóként bejelentik.','A Bt. havonta legalább a minimum után fizeti a járulékot és a szochót.','A többi pénz osztalékként.'],
+  pro:['Biztosítási jogviszony, teljes szolgálati idő.'],
+  con:['Drágább, mint a munkaviszony: magas a minimum járulék- és szochoalap.'],
+  need:['Bejelentés, havi bevallás, könyvelő.']},
+ mb:{what:'A tag nem a Bt-n keresztül, hanem közvetlenül a megrendelővel köt megbízási szerződést az új munkára; a felhalmozott pénzt osztalékként veszi ki.',
+  how:['Megbízási szerződés a megrendelővel.','A megrendelő levonja az adót és a járulékot.','A Bt-ből osztalék.'],
+  pro:['Biztosítási jogviszony, ha a díj eléri a minimálbér 30%-át.','Nincs vállalkozói adminisztráció.'],
+  con:['A megrendelő vállalja a szochót, ezért ugyanakkora költségből kisebb a díj.'],
+  need:['A megrendelő hozzájárulása.']},
+ at:{what:'A tag átalányadós egyéni vállalkozóként közvetlenül számláz a megrendelőnek; a felhalmozott pénz osztalékként jön ki a Bt-ből.',
+  how:['Egyéni vállalkozás indítása, átalányadózás választása.','Számlázás, negyedéves adó- és havi járulékfizetés.'],
+  pro:['A jövedelem egy része adómentes.'],
+  con:['Főfoglalkozásban a minimumjárulék akkor is fizetendő, ha kevés a bevétel.'],
+  need:['Egyéni vállalkozás, könyvelő.']}
+};
 
 function wagePlan(o,w,m){
   const MW=o.mw,R=o.tRev,T=Math.max(0,o.tSE-o.tJT),share=Math.min(100,o.tShare)/100;m=Math.min(12,Math.round(m));if(!(w>0))m=0;
@@ -252,7 +326,7 @@ function render(){
   const o=read();try{localStorage.setItem('felhalmozott2027',JSON.stringify(o))}catch(e){}
   const {T,out}=options(o);const valid=out.filter(x=>!x.na&&!x.cond&&!x.work);
   const top=valid.reduce((a,b)=>!a||b.net>a.net+.5?b:a,null);
-  if(!top||T<=0){$('tBestNet').textContent='–';$('tBestName').textContent='Nincs felosztható saját tőke.';$('tPlan').innerHTML='';$('tWarn').innerHTML='';$('tTbl').tBodies[0].innerHTML='';return}
+  if(!top||T<=0){$('tBestNet').textContent='–';$('tBestName').textContent='Nincs felosztható saját tőke.';$('tPlan').innerHTML='';$('tWarn').innerHTML='';$('tTbl').tBodies[0].innerHTML='';$('tDet').innerHTML='';return}
   const base=T+o.tRev;
 
   {const P=wagePlan(o,o.tWage,o.tMonths),Z=wagePlan(o,0,0),MW=o.mw,d=P.total-Z.total;
@@ -286,6 +360,14 @@ function render(){
   const mx=Math.max(...out.filter(x=>!x.na).map(x=>x.net));
   $('tTbl').tBodies[0].innerHTML=out.map(x=>x.na?`<tr class="na"><td>${x.name}<small>${x.na}</small></td><td class="n">–</td><td class="n">–</td></tr>`:
     `<tr class="${x===top?'best':(x.cond||x.work)?'na':''}"><td><b>${x.name}</b>${x.work?' <span class="tag">csak tényleges munkáért</span>':''}<small>${x.sub}</small><div class="bar2" style="width:${Math.max(2,x.net/mx*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b><small>${x===top?'javasolt':ft(x.net-top.net)}</small></td><td class="n">${ft(x.tax)}<small>${pct(x.tax/base)}</small></td></tr>`).join('');
+
+  $('tDet').innerHTML=out.filter(x=>!x.na&&INFO[x.k]).map(x=>{const I=INFO[x.k];const li=a=>a.map(t=>`<li>${t}</li>`).join('');
+    return `<details class="det${x===top?' best':''}"${x===top?' open':''}><summary><span class="t">${x.name}${x===top?' – javasolt':''}${x.work?' <span class="tag">csak tényleges munkáért</span>':''}</span><b>${ft(x.net)}</b></summary>
+    <p>${I.what}</p>
+    <h4>Számítás</h4><table class="calc">${x.calc.map(([a,b])=>`<tr${a.startsWith('=')?' class="eq"':''}><td>${a}</td><td>${b}</td></tr>`).join('')}<tr class="eq"><td>Közteher összesen</td><td>${ft(x.tax)} (${pct(x.tax/base)})</td></tr></table>
+    <h4>Hogyan zajlik</h4><ol>${li(I.how)}</ol>
+    <div class="pc"><div><h4>Előnyök</h4><ul>${li(I.pro)}</ul></div><div><h4>Hátrányok, kockázatok</h4><ul>${li(I.con)}</ul></div></div>
+    <h4>Mi kell hozzá</h4><ul>${li(I.need)}</ul></details>`}).join('');
   $('tNote').textContent=(o.tRev>0?'Az új bevételnél: ha a tag a Bt. nevében személyesen dolgozik, munkaviszony vagy megbízás nélkül társas vállalkozónak minősül. ':'')+'Ez a táblázat az egészségügyi szolgáltatási járulékot nem vonja le (a fenti tételes számítás igen). Bért, díjat vagy számlát csak a kifizetés évében ténylegesen végzett munkáért lehet fizetni, ezért ezek a korábbi évek pénzére nem megoldások – csak összehasonlításul szerepelnek.';
 }
 const sched=()=>{clearTimeout(tq);tq=setTimeout(render,100)};
