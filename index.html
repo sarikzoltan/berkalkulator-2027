@@ -34,7 +34,7 @@ h2{font-size:clamp(24px,2.6vw,30px);line-height:1.1;margin:0 0 14px;font-weight:
 </style>
 <header class="band top"><div class="wrap">
 <h1>Bérkalkulátor 2027</h1>
-<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#szabalyok">Szabályok</a><a class="xlink" data-gh="penzkivetel.html" data-cl="https://claude.ai/artifact/QVbSSChjUp8e8xNa5znrgP" href="penzkivetel.html">Pénzkivétel a cégből →</a></nav>
+<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#szabalyok">Szabályok</a></nav>
 </div></header>
 
 <style>
@@ -550,9 +550,6 @@ $('form').addEventListener('input',()=>{render();schedTeam()});$('form').addEven
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('gross').value=b.dataset.v;render()});
 setDir(dir);renderTeam();
 }
-</script>
-<script>
-{const gh=/github\.io$/.test(location.hostname);for(const a of document.querySelectorAll("a.xlink"))a.href=gh?a.dataset.gh:a.dataset.cl}
 </script>
 </body>
 </html>
