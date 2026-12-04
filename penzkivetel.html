@@ -143,6 +143,20 @@ td.up{color:var(--green)}
       <label class="chk"><input type="checkbox" id="tJob"><span>Máshol legalább heti 36 órás munkaviszonyban áll</span></label>
       <label class="chk"><input type="checkbox" id="tSplit" checked><span>A többi tag hozzájárul, hogy az osztalék csak őt illesse<small>Eltérő nyereségfelosztás a társasági szerződésben.</small></span></label>
     </div>
+    <div class="card">
+      <h3>Munkabér a Bt-ben, a maradék osztalék</h3>
+      <div class="row2">
+        <div class="f"><label for="tWage">Havi bruttó munkabér (Ft)</label><input id="tWage" type="number" min="0" step="100" value="347000"></div>
+        <div class="f"><label for="tMonths">Hány hónapig 2027-ben</label><input id="tMonths" type="number" min="0" max="12" step="1" value="12"></div>
+      </div>
+      <div class="presets" id="wPre" aria-label="Gyors bérválasztás">
+        <button type="button" data-w="0">Nincs bér</button>
+        <button type="button" data-w="0.3">A minimálbér 30%-a</button>
+        <button type="button" data-w="1">Minimálbér</button>
+        <button type="button" data-w="396000">Garantált bérminimum</button>
+      </div>
+      <div class="f" style="margin-top:12px"><label for="tEu">Egészségügyi szolgáltatási járulék munkaviszony nélkül (Ft/hó)</label><input id="tEu" type="number" min="0" step="100" value="12400"><p class="hint">2027-ben havi 12 400 Ft; munkaviszony alatt nem kell fizetni.</p></div>
+    </div>
   </form>
   <div aria-live="polite">
     <div class="mint">
@@ -153,6 +167,10 @@ td.up{color:var(--green)}
       <ul class="plan" id="tPlan"></ul>
       <div id="tWarn"></div>
     </div>
+    <h2 style="margin:22px 0 6px;font-size:20px">Munkabér + maradék osztalék, tételesen</h2>
+    <p class="hint" id="wHead"></p>
+    <div class="scroll"><table class="sc" id="wTbl"><tbody></tbody></table></div>
+    <h2 style="margin:22px 0 6px;font-size:20px">Az összes lehetőség</h2>
     <div class="scroll"><table class="sc" id="tTbl"><thead><tr><th>Lehetőség</th><th class="n">A tagnál marad</th><th class="n">Közteher</th></tr></thead><tbody></tbody></table></div>
     <p class="hint" id="tNote"></p>
   </div>
@@ -189,7 +207,7 @@ td.up{color:var(--green)}
 const $=id=>document.getElementById(id);const r=Math.round;
 const nf=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0});const ft=n=>nf.format(r(n))+' Ft';
 const pct=n=>(n*100).toLocaleString('hu-HU',{maximumFractionDigits:1})+'%';
-const IDS=['tSE','tJT','tCash','tRev','tShare','tBasis','tOther','mw','tJob','tSplit'];
+const IDS=['tSE','tJT','tCash','tRev','tShare','tBasis','tOther','mw','tJob','tSplit','tWage','tMonths','tEu'];
 function read(){const o={};IDS.forEach(i=>{const e=$(i);o[i]=e.type==='checkbox'?e.checked:Math.max(0,+e.value||0)});o.mw=o.mw||347000;return o}
 const jov=(b,MW)=>Math.max(0,.06*Math.min(b,MW)-.06*Math.max(0,b-MW));
 function atalTax(rev,kh,mell,MW){if(rev<=0)return {t:0,J:0};const J=rev*(1-kh),ex=6*MW,b=Math.max(0,J-ex);if(mell)return {t:.465*b,J:b};const jb=Math.max(J,12*MW);return {t:.15*b+.315*jb,J:b}}
@@ -219,6 +237,16 @@ function options(o){
    out.push({k:'kata',name:'Új KATA',na:'Nem működik, ha a bevétel legalább fele egyetlen megrendelőtől származik.'})}
   return {T,out}
 }
+
+function wagePlan(o,w,m){
+  const MW=o.mw,R=o.tRev,T=Math.max(0,o.tSE-o.tJT),share=Math.min(100,o.tShare)/100;m=Math.min(12,Math.round(m));if(!(w>0))m=0;
+  const W=m*w,jb=m*(w>0?Math.max(w,.3*MW):0),emp=.145*jb,oth=o.tOther/12;
+  const credit=m*(jov(w+oth,MW)-jov(oth,MW)),szja=Math.max(0,.15*W-credit),tb=.185*jb,netW=W-szja-tb;
+  const res=R-W-emp,tao=.09*Math.max(0,res),pool=T+res-tao,D=Math.max(0,o.tSplit?pool:pool*share);
+  const capB=Math.max(0,24*MW-o.tOther),dS=.15*D,dZ=.13*Math.min(D,Math.max(0,capB-jb)),netD=D-dS-dZ;
+  const eu=(o.tJob?0:(12-m)*o.tEu),total=netW+netD-eu;
+  return {W,jb,emp,credit,szja,tb,netW,res,tao,pool,D,dS,dZ,netD,eu,total,m,w,short:pool<0}
+}
 let tq=0;
 function render(){
   const o=read();try{localStorage.setItem('felhalmozott2027',JSON.stringify(o))}catch(e){}
@@ -226,6 +254,27 @@ function render(){
   const top=valid.reduce((a,b)=>!a||b.net>a.net+.5?b:a,null);
   if(!top||T<=0){$('tBestNet').textContent='–';$('tBestName').textContent='Nincs felosztható saját tőke.';$('tPlan').innerHTML='';$('tWarn').innerHTML='';$('tTbl').tBodies[0].innerHTML='';return}
   const base=T+o.tRev;
+
+  {const P=wagePlan(o,o.tWage,o.tMonths),Z=wagePlan(o,0,0),MW=o.mw,d=P.total-Z.total;
+   const row=(a,b,c='')=>`<tr${c?` class="${c}"`:''}><td>${a}</td><td class="n">${b}</td></tr>`;
+   const sec=t=>`<tr><td colspan="2" style="padding-top:14px"><b>${t}</b></td></tr>`;
+   let h=sec('A Bt-ben')+row('Osztalékként felosztható saját tőke',ft(T));
+   if(o.tRev)h+=row('Új bevétel',ft(o.tRev));
+   if(P.m)h+=row(`Bérköltség (${P.m} hónap × ${ft(P.w)} + 14,5% szocho és szakképzési hozzájárulás)`,'−'+ft(P.W+P.emp));
+   if(P.tao)h+=row('Társasági adó (9%) az új bevétel nyereségén','−'+ft(P.tao));
+   h+=row('Osztalékra marad',ft(P.pool),'');
+   h+=sec('Emesénél');
+   if(P.m){h+=row('Bruttó bér',ft(P.W))+row('Személyi jövedelemadó (15%, adójóváírás után)','−'+ft(P.szja)+(P.credit?`<small>adójóváírás ${ft(Math.min(P.credit,.15*P.W))}</small>`:''))+row('TB-járulék (18,5%)','−'+ft(P.tb))+row(`<b>Nettó bér</b><small>havonta ${ft(P.netW/P.m)}</small>`,'<b>'+ft(P.netW)+'</b>')}
+   h+=row(o.tSplit?'Osztalék (csak neki)':`Osztalék (${nf.format(o.tShare)}%-os részesedés)`,ft(P.D))+row('Osztalék szja (15%)','−'+ft(P.dS))+row(`Osztalék szocho (13%, a ${ft(Math.max(0,24*MW-o.tOther))} plafonig, amelybe a bér beleszámít)`,'−'+ft(P.dZ))+row('<b>Nettó osztalék</b>','<b>'+ft(P.netD)+'</b>');
+   if(P.eu)h+=row(`Egészségügyi szolgáltatási járulék (${12-P.m} hónap)`,'−'+ft(P.eu));
+   h+=`<tr class="best"><td><b>Emesénél marad összesen</b><small>${P.m?'bér + osztalék':'csak osztalék'}</small></td><td class="n"><b>${ft(P.total)}</b><small>${P.m?(d>=0?'+':'−')+ft(Math.abs(d))+' a munkaviszony nélküli változathoz képest':''}</small></td></tr>`;
+   h+=sec('Jogviszony');
+   const szi=P.m*Math.min(1,P.w/MW);
+   h+=row('Egészségügyi ellátás',P.m?`biztosított ${P.m} hónapig`:(o.tJob?'máshol biztosított':'eü-járulékot fizet'));
+   h+=row('Nyugdíj – jogosultsági idő',P.m?`${P.m} hónap`:'–')+row('Nyugdíj – szolgálati idő az összeghez',P.m?`${szi.toLocaleString('hu-HU',{maximumFractionDigits:1})} hónap${P.w<MW?`<small>a minimálbér alatt arányos (${pct(P.w/MW)})</small>`:''}`:'–');
+   if(P.m&&P.w<.3*MW)h+=row('Figyelem','<small>a járulék a minimálbér 30%-a után akkor is fizetendő</small>');
+   $('wTbl').tBodies[0].innerHTML=h;
+   $('wHead').textContent=P.short?'Ennyi bérre nincs fedezet a társaságban – csökkentse a bért vagy a hónapok számát.':`${P.m?`${P.m} hónap × ${ft(P.w)} bruttó bér`:'Munkabér nélkül'}, a maradék osztalékként ugyanabban az évben. Bért csak tényleges munkáért lehet fizetni (pl. a Bt-n keresztüli oktatásért); a garantált bérminimum (396 000 Ft) a munkaidővel arányos.`}
   $('tBestName').textContent=top.name;$('tBestNet').innerHTML=nf.format(r(top.net))+'<small> Ft</small>';
   $('tBestRate').textContent=`${ft(base)}-ból ${pct(top.net/base)} marad, a közteher ${pct(top.tax/base)}`;
   const L=[['Osztalékként felosztható saját tőke',ft(T)]];if(o.tRev)L.push(['Új bevétel',ft(o.tRev)]);L.push(['Közteher',ft(top.tax)],['A tagnál marad',ft(top.net)]);
@@ -237,12 +286,14 @@ function render(){
   const mx=Math.max(...out.filter(x=>!x.na).map(x=>x.net));
   $('tTbl').tBodies[0].innerHTML=out.map(x=>x.na?`<tr class="na"><td>${x.name}<small>${x.na}</small></td><td class="n">–</td><td class="n">–</td></tr>`:
     `<tr class="${x===top?'best':(x.cond||x.work)?'na':''}"><td><b>${x.name}</b>${x.work?' <span class="tag">csak tényleges munkáért</span>':''}<small>${x.sub}</small><div class="bar2" style="width:${Math.max(2,x.net/mx*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b><small>${x===top?'javasolt':ft(x.net-top.net)}</small></td><td class="n">${ft(x.tax)}<small>${pct(x.tax/base)}</small></td></tr>`).join('');
-  $('tNote').textContent=(o.tRev>0?'Az új bevételnél: ha a tag a Bt. nevében személyesen dolgozik, munkaviszony vagy megbízás nélkül társas vállalkozónak minősül. ':'')+'Bért, díjat vagy számlát csak a kifizetés évében ténylegesen végzett munkáért lehet fizetni, ezért ezek a korábbi évek pénzére nem megoldások – csak összehasonlításul szerepelnek.';
+  $('tNote').textContent=(o.tRev>0?'Az új bevételnél: ha a tag a Bt. nevében személyesen dolgozik, munkaviszony vagy megbízás nélkül társas vállalkozónak minősül. ':'')+'Ez a táblázat az egészségügyi szolgáltatási járulékot nem vonja le (a fenti tételes számítás igen). Bért, díjat vagy számlát csak a kifizetés évében ténylegesen végzett munkáért lehet fizetni, ezért ezek a korábbi évek pénzére nem megoldások – csak összehasonlításul szerepelnek.';
 }
 const sched=()=>{clearTimeout(tq);tq=setTimeout(render,100)};
 try{const s=JSON.parse(localStorage.getItem('felhalmozott2027')||'null');if(s)IDS.forEach(i=>{const e=$(i);if(!e||s[i]===undefined)return;if(e.type==='checkbox')e.checked=!!s[i];else e.value=s[i]})}catch(e){}
 $('form').addEventListener('input',sched);$('form').addEventListener('change',sched);
-window.__f={options,read};
+window.__f={options,read,wagePlan};
+document.querySelectorAll('#wPre button').forEach(b=>b.addEventListener('click',()=>{const v=+b.dataset.w,MW=+$('mw').value||347000;$('tWage').value=v>10?v:Math.round(v*MW);if(v>0&&!(+$('tMonths').value))$('tMonths').value=12;render()}));
+
 render();
 }
 </script>
