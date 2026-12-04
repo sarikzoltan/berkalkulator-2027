@@ -244,6 +244,9 @@ td.up{color:var(--green)}
 .sum .hl{background:var(--mint);color:#0b0b0b;border-color:#0b0b0b;padding:8px 10px;border-radius:0 0 10px 10px}.sum .hl span{color:#0b0b0b}
 @media(max-width:700px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.imp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px}.imp h3{margin:0 0 4px;font-size:16px}
+.impRow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}.impRow select{min-height:40px}
+.bysz{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}.bysz td,.bysz th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.bysz td:first-child,.bysz th:first-child{text-align:left}
 </style>
 <section class="band" id="csapat" style="padding-top:0"><div class="wrap">
   <h2>EKHO-optimalizáló: mennyit hoz a csapatnak?</h2>
@@ -252,6 +255,17 @@ td.up{color:var(--green)}
   <div id="team"></div>
   <div id="teamTot"></div>
   <div class="tools"><button type="button" class="btn" id="addRow">+ Új munkatárs</button><button type="button" class="btn" id="resetRows">Összes sor törlése</button></div>
+  <div class="imp">
+    <h3>Importálás Excelből vagy CSV-ből</h3>
+    <p class="hint">A fájlt csak ez a böngésző olvassa be, nem töltődik fel sehova; a sorok ezen a gépen maradnak. Szükséges oszlopok: név (pl. „Megbízott neve”, „Név”) és összeg (pl. „Összeg”, „Bruttó”, „Díj”). Ha van „Szakosztály” vagy „Jogviszony” oszlop, azt is átveszi. Az összeg nélküli sorokat (pl. „nem volt teljesítés”) kihagyja. Formátum: .xlsx vagy .csv (a régi .xls nem).</p>
+    <div class="impRow">
+      <div><label for="impJog">Jogviszony, ha a fájl nem adja meg</label><select id="impJog"><option value="mb">Megbízás</option><option value="mv">Munkaviszony</option><option value="ny">Munkaviszony – nyugdíjas</option></select></div>
+      <label class="ck"><input type="checkbox" id="impEkho" checked>EKHO-jogosultnak jelölöm (sportszakember)</label>
+      <label class="ck"><input type="checkbox" id="impReplace" checked>A meglévő sorokat lecseréli</label>
+      <label class="btn" for="impFile" style="display:inline-flex;align-items:center">Fájl kiválasztása…</label><input type="file" id="impFile" accept=".xlsx,.csv,text/csv" hidden>
+    </div>
+    <p class="hint" id="impMsg" aria-live="polite"></p>
+  </div>
 </div></section>
 
 <style>
@@ -459,7 +473,7 @@ const ro=new ResizeObserver(draw);ro.observe(s);
 
 /* ---- EKHO-optimalizáló ---- */
 let rows=[];const openSet=new Set();let tq=0;const schedTeam=()=>{if(!tq)tq=setTimeout(()=>{tq=0;renderTeam()},0)};
-const NEWROW=()=>({n:'Új munkatárs',g:+$('mw').value||347000,jog:'mv',hours:40,elt:0,kedv:0,bet:0,share:100,mother:'0',u25:false,hazas:false,szem:false,szk:'',j:true,f:false,em:'auto'});
+const NEWROW=()=>({n:'Új munkatárs',sz:'',g:+$('mw').value||347000,jog:'mv',hours:40,elt:0,kedv:0,bet:0,share:100,mother:'0',u25:false,hazas:false,szem:false,szk:'',j:true,f:false,em:'auto'});
 const norm=x=>{const d=NEWROW();const y={...d,...x};if(x.k!==undefined&&x.elt===undefined){y.elt=y.kedv=x.k}delete y.k;return y};
 const MLAB={'0':'nem jogosult','3':'3+ gyermekes anya','2':'2 gyermekes anya (1987+)','2b':'2 gyermekes anya (1986)','30':'30 év alatti anya'};
 const SZKLAB={'':'nincs',mpl1:'munkaerőpiacra lépő 1–12. hó',mpl2:'munkaerőpiacra lépő 13–18. hó',any1:'3+ gyermekes nő 1–3. év',any2:'3+ gyermekes nő 4–5. év',mmk:'megváltozott munkaképességű'};
@@ -487,7 +501,7 @@ function teamCalc(x){
 const sel=(k,v,opts)=>`<select data-k="${k}">${Object.entries(opts).map(([a,t])=>`<option value="${a}"${String(v)===a?' selected':''}>${t}</option>`).join('')}</select>`;
 const num=(k,v,mn,mx,st=1)=>`<input type="number" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}">`;
 const chk=(k,v,t,dis)=>`<label class="ck"><input type="checkbox" data-k="${k}"${v?' checked':''}${dis?' disabled':''}>${t}</label>`;
-function summaryText(x){const a=[x.jog==='ny'?'nyugdíjas':x.jog==='mv'&&x.hours<40?`${x.hours} óra/hét`:'munkaviszony'];
+function summaryText(x){const a=[];if(x.sz)a.push(x.sz);a.push(x.jog==='ny'?'nyugdíjas':x.jog==='mb'?'megbízás':x.hours<40?`${x.hours} óra/hét`:'munkaviszony');
   if(x.kedv)a.push(`${x.kedv} kedvezményezett eltartott`+(x.share<100?` (${x.share}%)`:''));if(x.mother!=='0')a.push(MLAB[x.mother]);if(x.u25)a.push('25 év alatti');if(x.hazas)a.push('első házas');if(x.szem)a.push('személyi kedv.');if(x.szk&&x.jog==='mv')a.push('szocho-kedv.');return a.join(' · ')}
 function renderTeam(){
   let tn=0,tb=0,cn=0,cb=0,flag=false;
@@ -496,7 +510,7 @@ function renderTeam(){
     return `<article class="mem" data-i="${i}">
     <div class="hd">
       <div class="nm"><label>Munkatárs / pozíció</label><input type="text" data-k="n" value="${esc(x.n)}"></div>
-      <div><label>Havi bruttó (Ft)</label>${num('g',x.g,0,1e8,1000)}</div>
+      <div><label>${x.jog==='mb'?'Havi megbízási díj (Ft)':'Havi bruttó (Ft)'}</label>${num('g',x.g,0,1e8,500)}</div>
       ${chk('j',x.j,'EKHO-jogosult')}
       ${chk('f',x.f,'Máshol főállás',!x.j)}
       <div><label>EKHO-mód</label>${sel('em',x.em,{auto:'Automatikus (legkedvezőbb)',none:'Nem választja',mw:'Minimálbérig általános, felette EKHO',full:'Teljes összeg EKHO'})}</div>
@@ -511,7 +525,8 @@ function renderTeam(){
     </div>
     <details data-i="${i}"${openSet.has(i)?' open':''}><summary>Jogviszony és kedvezmények<small>${esc(summaryText(x))}</small></summary>
       <div class="bd">
-        <div><label>Jogviszony</label>${sel('jog',x.jog,{mv:'Munkaviszony',ny:'Munkaviszony – nyugdíjas'})}</div>
+        <div><label>Jogviszony</label>${sel('jog',x.jog,{mv:'Munkaviszony',mb:'Megbízás',ny:'Munkaviszony – nyugdíjas'})}</div>
+        <div><label>Szakosztály / költséghely</label><input type="text" data-k="sz" value="${esc(x.sz||'')}"></div>
         <div><label>Heti munkaidő (óra)</label>${num('hours',x.hours,1,48)}</div>
         <div><label>Eltartottak száma</label>${num('elt',x.elt,0,15)}</div>
         <div><label>Kedvezményezett eltartottak</label>${num('kedv',x.kedv,0,15)}</div>
@@ -524,7 +539,9 @@ function renderTeam(){
     </details>
     ${t.warn.length?`<p class="note">${t.warn.map(esc).join('<br>')}</p>`:''}
     </article>`}).join('');
-  $('teamTot').innerHTML=rows.length?`<div class="ttot"><div><b>Összesen (${rows.length} fő)</b></div><div><span>Nettó normál → javasolt</span><b>${ft(tn)}</b> → <b>${ft(tb)}</b></div><div><span>Bérköltség normál → javasolt</span><b>${ft(cn)}</b> → <b>${ft(cb)}</b></div><div><span>Megtakarítás / hó</span><b>${ft(cn-cb)}</b></div><div><span>Nettó változás / hó</span><b>${sft(tb-tn)}</b></div></div>`:'';
+  const G={};rows.forEach(x=>{const t=teamCalc(x),k=x.sz||'–',o=G[k]||(G[k]={c:0,g:0,cn:0,cb:0});o.c++;o.g+=x.g;o.cn+=t.n.cost;o.cb+=t.b.cost});
+  const ks=Object.keys(G);const bysz=ks.length>1?`<table class="bysz"><thead><tr><th>Szakosztály</th><th>Fő</th><th>Bruttó / hó</th><th>Költség EKHO nélkül</th><th>Költség javasolt</th></tr></thead><tbody>${ks.sort((a,b)=>G[b].cn-G[a].cn).map(k=>`<tr><td>${esc(k)}</td><td>${G[k].c}</td><td>${ft(G[k].g)}</td><td>${ft(G[k].cn)}</td><td>${ft(G[k].cb)}</td></tr>`).join('')}</tbody></table>`:'';
+  $('teamTot').innerHTML=rows.length?bysz+`<div class="ttot"><div><b>Összesen (${rows.length} fő)</b></div><div><span>Nettó normál → javasolt</span><b>${ft(tn)}</b> → <b>${ft(tb)}</b></div><div><span>Bérköltség normál → javasolt</span><b>${ft(cn)}</b> → <b>${ft(cb)}</b></div><div><span>Megtakarítás / hó</span><b>${ft(cn-cb)}</b></div><div><span>Nettó változás / hó</span><b>${sft(tb-tn)}</b></div></div>`:'';
   $('sum').innerHTML=`<div><b>${ft(cn)}</b><span>havi bérköltség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi bérköltség javasolt módokkal</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:'');
   try{localStorage.setItem('berkalk2027team2',JSON.stringify(rows))}catch(e){}
 }
@@ -536,6 +553,56 @@ $('team').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS
 $('team').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;rows.splice(i,1);const s2=[...openSet].filter(v=>v!==i).map(v=>v>i?v-1:v);openSet.clear();s2.forEach(v=>openSet.add(v));renderTeam()});
 $('addRow').addEventListener('click',()=>{rows.push(NEWROW());openSet.add(rows.length-1);renderTeam()});
 $('resetRows').addEventListener('click',()=>{rows=[];openSet.clear();renderTeam()});
+/* ---- importálás (.xlsx / .csv) – csak a böngészőben ---- */
+async function unzipEntries(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('Nem érvényes .xlsx fájl.');
+  const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const out={};const td=new TextDecoder();
+  for(let k=0;k<n;k++){const meth=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),fl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+    const name=td.decode(u8.subarray(o+46,o+46+fl));o+=46+fl+xl+cl;
+    out[name]=async()=>{const lfl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),st=lo+30+lfl+lxl,data=u8.slice(st,st+cs);
+      if(meth===0)return td.decode(data);
+      const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}}
+  return out;
+}
+const colIdx=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+async function readXlsx(buf){
+  const z=await unzipEntries(buf),P=new DOMParser();let ss=[];
+  if(z['xl/sharedStrings.xml']){const d=P.parseFromString(await z['xl/sharedStrings.xml'](),'application/xml');ss=[...d.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''))}
+  let sheet='xl/worksheets/sheet1.xml';if(!z[sheet])sheet=Object.keys(z).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k));
+  const d=P.parseFromString(await z[sheet](),'application/xml');const rowsOut=[];
+  for(const r of d.getElementsByTagName('row')){const a=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];
+      let val=v?v.textContent:is?is.textContent:'';if(t==='s')val=ss[+val]??'';a[colIdx(c.getAttribute('r'))]=val}
+    rowsOut.push(a)}
+  return rowsOut;
+}
+function readCsv(txt){const sep=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
+  return txt.split(/\r?\n/).map(l=>{const a=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q){a.push(cur);cur=''}else cur+=ch}a.push(cur);return a})}
+const SZNEV={'103':'103','104':'104 – Vízilabda','106':'106 – Kézilabda','109':'109 – Röplabda','113':'113 – Kosárlabda','119':'119 – Vívás','303':'303','400':'400 – Központ'};
+const toNum=v=>{if(v==null)return NaN;const s=String(v).replace(/\s|Ft/gi,'').replace(',','.');return /^-?\d+(\.\d+)?$/.test(s)?+s:NaN};
+function importRows(tab){
+  const low=v=>String(v??'').toLowerCase().trim();let h=-1,ci={};
+  for(let i=0;i<Math.min(tab.length,15)&&h<0;i++){const r=tab[i]||[];const f=re=>r.findIndex(c=>re.test(low(c)));
+    const n=f(/név|neve|munkatárs|megbízott|dolgozó/),g=f(/összeg|bruttó|díj|bér/);if(n>=0&&g>=0){h=i;ci={n,g,sz:f(/szakoszt|költséghely|szervezeti/),j:f(/jogviszony/)}}}
+  if(h<0)throw new Error('Nem találtam név és összeg oszlopot az első 15 sorban.');
+  const def=$('impJog').value,ek=$('impEkho').checked,seen=new Map(),out=[],skip=[];
+  for(const r of tab.slice(h+1)){if(!r)continue;const nm=String(r[ci.n]??'').trim();if(!nm)continue;const g=toNum(r[ci.g]);
+    if(!(g>0)){skip.push(nm);continue}
+    let jog=def;if(ci.j>=0){const j=low(r[ci.j]);if(/megbíz/.test(j))jog='mb';else if(/nyugd/.test(j))jog='ny';else if(/munkav/.test(j))jog='mv'}
+    let sz=ci.sz>=0?String(r[ci.sz]??'').trim().replace(/\.0$/,''):'';sz=SZNEV[sz]||sz;
+    const key=nm+'|'+sz;if(seen.has(key)){seen.get(key).g+=g;continue}
+    const x={...NEWROW(),n:nm,sz,g:Math.round(g),jog,j:ek,hours:40};seen.set(key,x);out.push(x)}
+  return {out,skip};
+}
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const msg=$('impMsg');
+  try{let tab;if(/\.csv$/i.test(f.name))tab=readCsv(await f.text());else if(/\.xlsx$/i.test(f.name))tab=await readXlsx(await f.arrayBuffer());else throw new Error('Csak .xlsx vagy .csv fájl olvasható be (a régi .xls-t mentse el .xlsx-ként).');
+    const {out,skip}=importRows(tab);if(!out.length)throw new Error('Nem találtam összeggel rendelkező sort.');
+    if($('impReplace').checked){rows=[];openSet.clear()}rows.push(...out);renderTeam();
+    msg.textContent=`${out.length} sor beolvasva (${ft(out.reduce((a,x)=>a+x.g,0))}/hó).`+(skip.length?` Kihagyva, mert nincs összege: ${skip.join(', ')}.`:'');
+  }catch(err){msg.textContent='Hiba: '+err.message}
+  e.target.value=''});
+
 
 /* ---- mentés, események ---- */
 function save(p){try{localStorage.setItem('berkalk2027',JSON.stringify({...p,dir}))}catch(e){}}
