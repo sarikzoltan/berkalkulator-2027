@@ -143,7 +143,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
       <label class="rad"><input type="radio" name="emode" value="custom"><span>Egyedi összegig általános adózás, felette EKHO</span></label>
       <div class="row2">
         <div class="f" id="genbox" hidden><label for="gen">Általános szabályok szerint adózó rész (Ft/hó)</label><input id="gen" type="number" min="0" step="1000" value="347000"></div>
-        <div class="f"><label for="erate">EKHO mértéke</label><select id="erate"><option value="0.15">15% – általános</option><option value="0.095">9,5% – nyugdíjas vagy EGT-ben biztosított</option></select></div>
+        <div class="f"><label for="erate">EKHO mértéke</label><select id="erate"><option value="0.15">15% – általános</option><option value="0.095">9,5% – csak saját jogú nyugdíjasnak (az év 183 napját meghaladóan)</option></select><p class="hint warn" id="erateWarn" hidden>A 9,5%-os EKHO csak saját jogú nyugdíjasra alkalmazható. Nem nyugdíjas munkavállalónál 15%.</p></div>
       </div>
     </div>
   </div>
@@ -626,7 +626,8 @@ try{const p=JSON.parse(localStorage.getItem('berkalk2027')||'null');if(p){ids.fo
 try{const t=JSON.parse(localStorage.getItem('berkalk2027team2')||'null');if(Array.isArray(t))rows=t.map(norm)}catch(e){}
 function setDir(d){dir=d;$('dirG').setAttribute('aria-pressed',d==='g');$('dirN').setAttribute('aria-pressed',d==='n');$('grossBox').hidden=d!=='g';$('netBox').hidden=d!=='n';$('presets').hidden=d!=='g';render()}
 $('dirG').addEventListener('click',()=>setDir('g'));$('dirN').addEventListener('click',()=>setDir('n'));
-$('jog').addEventListener('change',()=>{if($('jog').value==='ny')$('erate').value='0.095'});
+const erSync=()=>{$('erateWarn').hidden=!($('jog').value!=='ny'&&$('erate').value==='0.095')};
+$('jog').addEventListener('change',()=>{$('erate').value=$('jog').value==='ny'?'0.095':'0.15';erSync();render()});$('erate').addEventListener('change',erSync);erSync();
 {let pe=+$('elt').value||0;$('elt').addEventListener('input',()=>{const e=Math.max(0,+$('elt').value||0),k=+$('kedv').value||0;if(k===pe||k>e)$('kedv').value=e;pe=e});
  $('kedv').addEventListener('input',()=>{const e=+$('elt').value||0,k=+$('kedv').value||0;if(k>e){$('elt').value=k;pe=k}})}
 $('form').addEventListener('input',()=>{render();schedTeam()});$('form').addEventListener('change',()=>{render();schedTeam()});
