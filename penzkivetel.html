@@ -592,9 +592,15 @@ function calc(o){
 function future(o){
   const MW=o.mw,R=o.tRev,out=[];if(R<=0)return out;
   const cap=Math.max(0,24*MW-o.tOther);
-  {const tao=.09*R,D=R-tao,t=tao+.15*D+.13*Math.min(D,cap);out.push({name:'A társaság számláz, évente osztalék a tagnak',net:R-t,tax:t})}
+  {const tao=.09*R,D=R-tao,t=tao+.15*D+.13*Math.min(D,cap);out.push({name:'A társaság számláz, a tag nem dolgozik benne, évente osztalék',net:R-t,tax:t,hyp:true,note:'Csak összehasonlításul: akkor igaz, ha nem a tag végzi személyesen a munkát.'})}
+  {// a tag személyesen közreműködik: társas vállalkozó, főfoglalkozásban minimumjárulékkal
+   let best=null;const minB=12*MW;
+   for(let F=0;F<=R+1;F+=10000){const base=o.tJob?F:Math.max(F,minB);const cost=F+.145*base;const prof=R-cost;if(prof<-.5)continue;const tao=.09*Math.max(0,prof);const D=Math.max(0,prof)-tao;
+     const net=F-.15*F-.185*base+D-.15*D-.13*Math.min(D,Math.max(0,cap-F));const x={F,net,tax:R-net,base};if(!best||x.net>best.net)best=x}
+   if(!best){out.push({name:'A társaság számláz, a tag személyesen dolgozik benne (társas vállalkozó)',net:0,tax:R,note:'A bevétel nem fedezi a kötelező minimumjárulékot.'})}else
+   out.push({name:`A társaság számláz, a tag személyesen dolgozik benne (társas vállalkozó)`,net:best.net,tax:best.tax,note:`évente ${ft(best.F)} közreműködői díj${!o.tJob?`, a járulék és a szocho alapja legalább ${ft(minB)}`:''}, a maradék osztalék`})}
   {const a=K.atalTax(R,+o.tKh,o.tJob,MW);out.push({name:`A tag átalányadós egyéni vállalkozóként számláz${o.tJob?'':' (főfoglalkozásban minimumjárulékkal)'}`,net:R-a.t,tax:a.t})}
-  {const t=K.kataTax(R,0,o.tJob);out.push({name:'A tag új KATA-sként számláz közvetlenül a megrendelőknek',net:R-t,tax:t,note:'Csak ha egyik megrendelőtől sem származik a bevétel fele.'})}
+  {const t=K.kataTax(R,0,o.tJob);out.push({name:`A tag új KATA-sként számláz közvetlenül a megrendelőknek${o.tJob?'':' (főfoglalkozásban, 100 000 Ft/hó)'}`,net:R-t,tax:t,note:'Csak ha egyik megrendelőtől sem származik a bevétel fele.'})}
   return out
 }
 let tt=0;
@@ -615,9 +621,9 @@ function trender(){
   $('tWarn').innerHTML=w.map(t=>`<p class="warn">${t}</p>`).join('');
   $('tTbl').tBodies[0].innerHTML=c.out.map(s=>s.na?`<tr class="na"><td>${s.name}<small>${s.na}</small></td><td class="n">–</td><td class="n">–</td></tr>`:
     `<tr class="${s===top?'best':''}"><td><b>${s.name}</b>${s.risk?' <span class="tag">kockázatos</span>':''}<small>${s.sub}</small><div class="bar2" style="width:${Math.max(2,s.net/mx*100)}%"></div></td><td class="n"><b>${ft(s.net)}</b><small>${s===top?'javasolt':''}</small></td><td class="n">${ft(s.tax)}<small>${s.base?pct(s.tax/s.base):''}</small></td></tr>`).join('');
-  const F=future(o);const fm=F.length?Math.max(...F.map(x=>x.net)):0;
-  $('tFut').tBodies[0].innerHTML=F.map(x=>`<tr class="${x.net===fm?'best':''}"><td><b>${x.name}</b>${x.note?`<small>${x.note}</small>`:''}<div class="bar2" style="width:${Math.max(2,x.net/fm*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b></td><td class="n">${ft(x.tax)}<small>${o.tRev?pct(x.tax/o.tRev):''}</small></td></tr>`).join('');
-  $('tNote').textContent='Ha a tag a társaság nevében személyesen végzi a munkát, társas vállalkozónak minősül; ha nincs máshol legalább heti 36 órás munkaviszonya, havonta minimálbér utáni járulék- és szochofizetés kötelező. Érdemes a könyvelővel ellenőrizni, hogy ez a korábbi években rendben volt-e.';
+  const F=future(o);const fm=F.length?Math.max(...F.filter(x=>!x.hyp).map(x=>x.net)):0;const fmax=F.length?Math.max(...F.map(x=>x.net)):1;
+  $('tFut').tBodies[0].innerHTML=F.map(x=>`<tr class="${!x.hyp&&x.net===fm?'best':x.hyp?'na':''}"><td><b>${x.name}</b>${x.note?`<small>${x.note}</small>`:''}<div class="bar2" style="width:${Math.max(2,x.net/fmax*100)}%"></div></td><td class="n"><b>${ft(x.net)}</b></td><td class="n">${ft(x.tax)}<small>${o.tRev?pct(x.tax/o.tRev):''}</small></td></tr>`).join('');
+  $('tNote').textContent=(o.tJob?'':'Más munkaviszony nélkül a minimumjárulék nem elveszett pénz: társadalombiztosítást (egészségügyi ellátás, nyugdíjjogosultság) ad; biztosítás nélkül egyébként egészségügyi szolgáltatási járulékot kellene fizetni. ')+'Ha a tag a társaság nevében személyesen végzi a munkát, társas vállalkozónak minősül; ha nincs máshol legalább heti 36 órás munkaviszonya, havonta minimálbér utáni járulék- és szochofizetés kötelező. Érdemes a könyvelővel ellenőrizni, hogy ez a korábbi években rendben volt-e.';
 }
 const tsched=()=>{clearTimeout(tt);tt=setTimeout(trender,120)};
 try{const o=JSON.parse(localStorage.getItem('berkalk2027tag')||'null');if(o)TIDS.forEach(i=>{const e=$(i);if(!e||o[i]===undefined)return;if(e.type==='checkbox')e.checked=!!o[i];else e.value=o[i]})}catch(e){}
