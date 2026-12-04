@@ -47,7 +47,7 @@ html.locked #lock{display:grid}
 </style>
 <header class="band top"><div class="wrap">
 <h1>Bérkalkulátor 2027</h1>
-<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">Csapat és EKHO</a><a href="#szabalyok">Szabályok</a></nav>
+<nav class="jump"><a href="#kalkulator">Kalkulátor</a><a href="#gorbe">Bér–nettó görbe</a><a href="#csapat">EKHO-optimalizáló</a><a href="#szabalyok">Szabályok</a></nav>
 </div></header>
 
 <style>
@@ -228,60 +228,46 @@ td.up{color:var(--green)}
 </div></section>
 
 <style>
-.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.mem{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+.mem .hd{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) auto auto minmax(0,1.6fr) 44px;gap:10px 14px;align-items:end;padding:14px 14px 10px}
+.mem label{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.mem input[type=number],.mem input[type=text],.mem select{min-height:42px;padding:6px 10px;font-size:15px}
+.mem .ck{display:flex;align-items:center;gap:8px;min-height:42px;font-size:14px;font-weight:500;cursor:pointer;margin:0;color:var(--ink);white-space:nowrap}
+.mem .ck input{width:20px;height:20px;accent-color:#0a7d45;margin:0}
+.mem .del{border:0;background:transparent;color:var(--mute);font-size:22px;width:44px;height:42px;cursor:pointer;border-radius:8px}
+.mem .del:hover{color:var(--ink);background:var(--field)}
+.mem .rs{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 16px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}
+.mem .rs div span{display:block;font-size:12px;color:var(--mute)}.mem .rs b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.mem .rs .sv b{color:var(--green)}
+.mem details{border-top:1px solid var(--line)}
+.mem summary{cursor:pointer;padding:12px 14px;font-size:14px;font-weight:600;min-height:44px;list-style-position:inside}
+.mem summary small{font-weight:400;color:var(--mute);margin-left:6px}
+.mem .bd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding:4px 14px 16px}
+.mem .bd .full{grid-column:1/-1}
+.mem .note{font-size:13px;color:var(--mute);padding:0 14px 12px;margin:0}
+@media(max-width:900px){.mem .hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mem .hd .x{grid-column:2;justify-self:end;grid-row:1}.mem .hd .nm{grid-column:1/2}.mem .rs{grid-template-columns:repeat(2,minmax(0,1fr))}.mem .rs .tg{grid-column:1/-1}.mem .bd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--mute)}
+.ttot{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 16px;font-size:14px;align-items:center}
+.ttot span{display:block;font-size:12px;color:var(--mute)}.ttot b{white-space:nowrap}
+@media(max-width:900px){.ttot{grid-template-columns:repeat(2,minmax(0,1fr))}.ttot>div:first-child{grid-column:1/-1}}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--field);white-space:nowrap}
+.tag.on{background:var(--mint);color:#0b0b0b}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
 .sum div{border-top:2px solid var(--ink);padding-top:8px}.sum b{display:block;font:700 clamp(20px,2.4vw,28px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap}.sum span{font-size:13px;color:var(--mute)}
 .sum .hl{background:var(--mint);color:#0b0b0b;border-color:#0b0b0b;padding:8px 10px;border-radius:0 0 10px 10px}.sum .hl span{color:#0b0b0b}
 @media(max-width:700px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ctools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}
-.ctools select{min-height:40px;padding:6px 10px;font-size:14px;width:auto}
-.ctools .sp{flex:1}
-.impopt{margin:4px 0 0;font-size:14px}.impopt summary{cursor:pointer;color:var(--mute);min-height:32px}
-.impopt .row{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-end;padding:6px 0}
-.ck{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer;margin:0;color:var(--ink)}
-.ck input{width:18px;height:18px;accent-color:#0a7d45;margin:0}
-.tt{width:100%;border-collapse:collapse;font-size:14px;min-width:1000px}
-.tt th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap;vertical-align:bottom}
-.tt td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
-.tt .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tt input[type=text],.tt input[type=number],.tt select{min-height:36px;padding:4px 8px;font-size:14px;border-radius:8px}
-.tt td.nm{min-width:140px}.tt td.szc{min-width:128px}.tt td.gc{min-width:100px}.tt td.jc{min-width:122px}.tt td.ec{min-width:140px}.tt select{font-size:13px;padding-right:22px}
-.tt .md{font-size:12px;display:inline-block;padding:2px 8px;border-radius:999px;background:var(--field);white-space:nowrap}.tt .md.on{background:var(--mint);color:#0b0b0b}
-.tt .wn{color:#b45309;cursor:help;margin-left:4px}
-.tt .sv{color:var(--green);font-weight:600}
-.tt .ib{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;min-width:36px;height:36px;cursor:pointer;font-size:15px}
-.tt .ib:hover{border-color:var(--ink)}.tt .ib[aria-expanded=true]{background:var(--ink);color:var(--bg)}
-.tt tr.dt td{background:var(--field);padding:12px 10px 14px}
-.dg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}.dg label{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 4px;display:block}
-.dg .full{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 22px}
-.dg .wl{grid-column:1/-1;font-size:13px;color:#7c2d12;margin:0}
-@media(max-width:700px){.dg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tt tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:700;padding-top:10px}
-.empty{border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--mute)}
-.bysz{width:100%;border-collapse:collapse;font-size:14px;margin-top:18px}.bysz td,.bysz th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.bysz td:first-child,.bysz th:first-child{text-align:left}.bysz th{font-size:12px;color:var(--mute)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.imp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px}.imp h3{margin:0 0 4px;font-size:16px}
+.impRow{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end}.impRow select{min-height:40px}
+.bysz{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}.bysz td,.bysz th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.bysz td:first-child,.bysz th:first-child{text-align:left}
 </style>
 <section class="band" id="csapat" style="padding-top:0"><div class="wrap">
-  <h2>Csapat: bérköltség és EKHO</h2>
-  <p style="max-width:76ch;margin:0 0 6px">Soronként egy munkatárs vagy megbízott. EKHO „Automatikus” módban a kalkulátor a megengedett módok közül azt választja, amelyiknél a munkatárs nettójának és a munkáltatói megtakarításnak az együttes haszna a legnagyobb. A kedvezményeket a ⚙ gombbal lehet beállítani. A számítás 2027-es szabályokkal, a fenti kalkulátor minimálbér- és szakképzési hozzájárulás-beállításával történik. Az adatok csak ebben a böngészőben maradnak.</p>
-  <div class="ctools">
-    <button type="button" class="btn" id="addRow">+ Új sor</button>
-    <label class="btn" for="impFile" style="display:inline-flex;align-items:center">Importálás (.xlsx, .csv)…</label><input type="file" id="impFile" accept=".xlsx,.csv,text/csv" hidden>
-    <button type="button" class="btn" id="mafcLoad" hidden>MAFC megbízottak (2026.11)</button>
-    <span class="sp"></span>
-    <label for="szFilter" class="hint" style="margin:0">Szakosztály</label><select id="szFilter"><option value="">Mind</option></select>
-    <button type="button" class="btn" id="resetRows">Összes törlése</button>
-  </div>
-  <details class="impopt"><summary>Importálási beállítások</summary>
-    <div class="row">
-      <div><label for="impJog">Jogviszony, ha a fájl nem adja meg</label><select id="impJog"><option value="mb">Megbízás</option><option value="mv">Munkaviszony</option><option value="ny">Munkaviszony – nyugdíjas</option></select></div>
-      <label class="ck"><input type="checkbox" id="impEkho" checked>EKHO-jogosultnak jelölöm (sportszakember)</label>
-      <label class="ck"><input type="checkbox" id="impReplace" checked>A meglévő sorokat lecseréli</label>
-    </div>
-    <p class="hint">Szükséges oszlopok: név (pl. „Megbízott neve”, „Név”) és összeg (pl. „Összeg”, „Bruttó”, „Díj”); a „Szakosztály” és „Jogviszony” oszlopot is átveszi. Az összeg nélküli sorokat kihagyja. A régi .xls fájlt előbb .xlsx-ként kell menteni. A fájl nem töltődik fel sehova.</p>
-  </details>
-  <p class="hint" id="impMsg" aria-live="polite"></p>
+  <h2>EKHO-optimalizáló: mennyit hoz a csapatnak?</h2>
+  <p style="max-width:72ch;margin:0 0 6px">Vigye fel a munkatársakat, és mindegyiknél állítsa be a jogviszonyt és az összes szja-kedvezményt. EKHO-ra jogosultaknál „Automatikus” módban a kalkulátor a megengedett módok közül (normál adózás; minimálbérig általános, felette EKHO; teljes EKHO, ha máshol van főállása vagy nyugdíjas) azt választja, amelyiknél a munkatárs nettójának és a munkáltatói megtakarításnak az együttes haszna a legnagyobb. A mód kézzel is felülírható. 2027-es szabályok; a minimálbér, a 25 év alattiak határa és a szakképzési hozzájárulás a fenti kalkulátor beállításait követi.</p>
   <div class="sum" id="sum"></div>
-  <div class="scroll"><table class="tt" id="tt"><thead><tr><th>Név</th><th>Szakosztály</th><th>Jogviszony</th><th class="n">Havi bruttó / díj</th><th>EKHO</th><th>Javasolt adózás</th><th class="n">Nettó</th><th class="n">Költség</th><th class="n">Megtakarítás</th><th></th></tr></thead><tbody id="team"></tbody><tfoot id="teamTot"></tfoot></table></div>
-  <div id="bysz"></div>
+  <div id="team"></div>
+  <div id="teamTot"></div>
+  <div class="tools"><button type="button" class="btn" id="addRow">+ Új munkatárs</button><button type="button" class="btn" id="resetRows">Összes sor törlése</button></div>
 </div></section>
 
 <style>
@@ -517,104 +503,59 @@ function teamCalc(x){
 const sel=(k,v,opts)=>`<select data-k="${k}">${Object.entries(opts).map(([a,t])=>`<option value="${a}"${String(v)===a?' selected':''}>${t}</option>`).join('')}</select>`;
 const num=(k,v,mn,mx,st=1)=>`<input type="number" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${v}">`;
 const chk=(k,v,t,dis)=>`<label class="ck"><input type="checkbox" data-k="${k}"${v?' checked':''}${dis?' disabled':''}>${t}</label>`;
-const EKO={auto:'Auto (legjobb)',mw:'Min.bér felett',full:'Teljes EKHO',none:'Nem EKHO-s'};
-let flt='';
+function summaryText(x){const a=[];if(x.sz)a.push(x.sz);a.push(x.jog==='ny'?'nyugdíjas':x.jog==='mb'?'megbízás':x.hours<40?`${x.hours} óra/hét`:'munkaviszony');
+  if(x.kedv)a.push(`${x.kedv} kedvezményezett eltartott`+(x.share<100?` (${x.share}%)`:''));if(x.mother!=='0')a.push(MLAB[x.mother]);if(x.u25)a.push('25 év alatti');if(x.hazas)a.push('első házas');if(x.szem)a.push('személyi kedv.');if(x.szk&&x.jog==='mv')a.push('szocho-kedv.');return a.join(' · ')}
 function renderTeam(){
-  const fs=$('szFilter'),szs=[...new Set(rows.map(x=>x.sz||'–'))].sort();if(flt&&!szs.includes(flt))flt='';
-  fs.innerHTML='<option value="">Mind</option>'+szs.map(z=>`<option${z===flt?' selected':''}>${esc(z)}</option>`).join('');
-  let tn=0,tb=0,cn=0,cb=0,cnt=0,flag=false;const G={};
-  const body=rows.map((x,i)=>{const t=teamCalc(x),k=x.sz||'–';const o=G[k]||(G[k]={c:0,g:0,cn:0,cb:0,nb:0});o.c++;o.g+=x.g;o.cn+=t.n.cost;o.cb+=t.b.cost;o.nb+=t.b.net;
-    if(flt&&k!==flt)return '';cnt++;tn+=t.n.net;tb+=t.b.net;cn+=t.n.cost;cb+=t.b.cost;if(t.b.E*12>60e6)flag=true;
-    const ek=x.j?x.em:'none',op=openSet.has(i),sv=t.n.cost-t.b.cost;
-    return `<tr data-i="${i}"><td class="nm"><input type="text" data-k="n" value="${esc(x.n)}" aria-label="Név"></td>
-      <td class="szc"><input type="text" data-k="sz" value="${esc(x.sz||'')}" aria-label="Szakosztály"></td>
-      <td class="jc">${sel('jog',x.jog,{mv:'Munkaviszony',mb:'Megbízás',ny:'Nyugdíjas mv.'})}</td>
-      <td class="gc">${num('g',x.g,0,1e8,500)}</td>
-      <td class="ec">${sel('ek',ek,EKO)}</td>
-      <td><span class="md${t.lab!=='normál adózás'?' on':''}">${{'normál adózás':'normál','minimálbér felett EKHO':'EKHO min.bér felett','teljes EKHO':'teljes EKHO'}[t.lab]||t.lab}</span>${t.warn.length?`<span class="wn" title="${esc(t.warn.join(' '))}">⚠</span>`:''}</td>
-      <td class="n"><b>${ft(t.b.net)}</b>${t.b.net!==t.n.net?`<small style="display:block;color:var(--mute)">${sft(t.b.net-t.n.net)}</small>`:''}</td>
-      <td class="n">${ft(t.b.cost)}</td>
-      <td class="n">${sv?`<span class="sv">${ft(sv)}</span>`:'–'}</td>
-      <td class="n"><button type="button" class="ib" data-op="${i}" aria-expanded="${op}" title="Kedvezmények és részletek">⚙</button> <button type="button" class="ib" data-del="${i}" title="Sor törlése" aria-label="Sor törlése">×</button></td></tr>`+
-      (op?`<tr class="dt" data-i="${i}"><td colspan="10"><div class="dg">
+  let tn=0,tb=0,cn=0,cb=0,flag=false;
+  if(!rows.length)$('team').innerHTML='<p class="empty">Még nincs munkatárs. Az „+ Új munkatárs” gombbal vegyen fel sort.</p>';
+  else $('team').innerHTML=rows.map((x,i)=>{const t=teamCalc(x);tn+=t.n.net;tb+=t.b.net;cn+=t.n.cost;cb+=t.b.cost;if(t.b.E*12>60e6)flag=true;
+    return `<article class="mem" data-i="${i}">
+    <div class="hd">
+      <div class="nm"><label>Munkatárs / pozíció</label><input type="text" data-k="n" value="${esc(x.n)}"></div>
+      <div><label>${x.jog==='mb'?'Havi megbízási díj (Ft)':'Havi bruttó (Ft)'}</label>${num('g',x.g,0,1e8,500)}</div>
+      ${chk('j',x.j,'EKHO-jogosult')}
+      ${chk('f',x.f,'Máshol főállás',!x.j)}
+      <div><label>EKHO-mód</label>${sel('em',x.em,{auto:'Automatikus (legkedvezőbb)',none:'Nem választja',mw:'Minimálbérig általános, felette EKHO',full:'Teljes összeg EKHO'})}</div>
+      <button type="button" class="del x" data-del="${i}" aria-label="Munkatárs törlése">×</button>
+    </div>
+    <div class="rs">
+      <div class="tg"><span class="tag${t.lab!=='normál adózás'?' on':''}">${t.lab}</span></div>
+      <div><span>Nettó normál → javasolt</span><b>${ft(t.n.net)}</b> → <b>${ft(t.b.net)}</b></div>
+      <div><span>Bérköltség normál → javasolt</span><b>${ft(t.n.cost)}</b> → <b>${ft(t.b.cost)}</b></div>
+      <div class="sv"><span>Munkáltatói megtakarítás / hó</span><b>${t.n.cost-t.b.cost?ft(t.n.cost-t.b.cost):'–'}</b></div>
+      <div><span>Nettó változás / hó</span><b>${t.b.net-t.n.net?sft(t.b.net-t.n.net):'–'}</b></div>
+    </div>
+    <details data-i="${i}"${openSet.has(i)?' open':''}><summary>Jogviszony és kedvezmények<small>${esc(summaryText(x))}</small></summary>
+      <div class="bd">
+        <div><label>Jogviszony</label>${sel('jog',x.jog,{mv:'Munkaviszony',mb:'Megbízás',ny:'Munkaviszony – nyugdíjas'})}</div>
+        <div><label>Szakosztály / költséghely</label><input type="text" data-k="sz" value="${esc(x.sz||'')}"></div>
         <div><label>Heti munkaidő (óra)</label>${num('hours',x.hours,1,48)}</div>
         <div><label>Eltartottak száma</label>${num('elt',x.elt,0,15)}</div>
         <div><label>Kedvezményezett eltartottak</label>${num('kedv',x.kedv,0,15)}</div>
         <div><label>Ebből tartósan beteg</label>${num('bet',x.bet,0,15)}</div>
         <div><label>Családi kedv. saját része (%)</label>${num('share',x.share,0,100,5)}</div>
         <div><label>Anyák kedvezménye</label>${sel('mother',x.mother,MLAB)}</div>
-        <div><label>Szocho-kedvezmény (munkaviszony)</label>${sel('szk',x.szk,SZKLAB)}</div>
-        <div><label>Nettó / költség EKHO nélkül</label><b>${ft(t.n.net)}</b> / ${ft(t.n.cost)}</div>
-        <div class="full">${chk('u25',x.u25,'25 év alatti')}${chk('hazas',x.hazas,'Első házasok')}${chk('szem',x.szem,'Személyi kedvezmény')}${chk('f',x.f,'Máshol főállás (teljes EKHO-hoz)',!x.j)}</div>
-        ${t.warn.length?`<p class="wl">${t.warn.map(esc).join('<br>')}</p>`:''}
-      </div></td></tr>`:'')}).join('');
-  $('team').innerHTML=rows.length?body:`<tr><td colspan="10"><p class="empty">Még nincs sor. Vegyen fel munkatársat, vagy importáljon egy Excel-táblát.</p></td></tr>`;
-  $('teamTot').innerHTML=cnt?`<tr><td colspan="6">Összesen (${cnt} fő${flt?`, ${esc(flt)}`:''})</td><td class="n">${ft(tb)}</td><td class="n">${ft(cb)}</td><td class="n sv">${cn-cb?ft(cn-cb):'–'}</td><td></td></tr>`:'';
-  const ks=Object.keys(G);
-  $('bysz').innerHTML=ks.length>1?`<table class="bysz"><thead><tr><th>Szakosztály</th><th>Fő</th><th>Bruttó / hó</th><th>Költség EKHO nélkül</th><th>Költség javasolt</th><th>Megtakarítás / év</th></tr></thead><tbody>${ks.sort((a,b)=>G[b].cn-G[a].cn).map(k=>`<tr><td>${esc(k)}</td><td>${G[k].c}</td><td>${ft(G[k].g)}</td><td>${ft(G[k].cn)}</td><td>${ft(G[k].cb)}</td><td>${G[k].cn-G[k].cb?ft(12*(G[k].cn-G[k].cb)):'–'}</td></tr>`).join('')}</tbody></table>`:'';
-  $('sum').innerHTML=rows.length?`<div><b>${ft(cn)}</b><span>havi költség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi költség javasolt adózással</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:''):'';
+        <div><label>Szocho-kedvezmény</label>${sel('szk',x.szk,SZKLAB)}</div>
+        <div class="full" style="display:flex;flex-wrap:wrap;gap:4px 22px">${chk('u25',x.u25,'25 év alatti')}${chk('hazas',x.hazas,'Első házasok (5 000 Ft)')}${chk('szem',x.szem,'Személyi kedvezmény')}</div>
+      </div>
+    </details>
+    ${t.warn.length?`<p class="note">${t.warn.map(esc).join('<br>')}</p>`:''}
+    </article>`}).join('');
+  const G={};rows.forEach(x=>{const t=teamCalc(x),k=x.sz||'–',o=G[k]||(G[k]={c:0,g:0,cn:0,cb:0});o.c++;o.g+=x.g;o.cn+=t.n.cost;o.cb+=t.b.cost});
+  const ks=Object.keys(G);const bysz=ks.length>1?`<table class="bysz"><thead><tr><th>Szakosztály</th><th>Fő</th><th>Bruttó / hó</th><th>Költség EKHO nélkül</th><th>Költség javasolt</th></tr></thead><tbody>${ks.sort((a,b)=>G[b].cn-G[a].cn).map(k=>`<tr><td>${esc(k)}</td><td>${G[k].c}</td><td>${ft(G[k].g)}</td><td>${ft(G[k].cn)}</td><td>${ft(G[k].cb)}</td></tr>`).join('')}</tbody></table>`:'';
+  $('teamTot').innerHTML=rows.length?bysz+`<div class="ttot"><div><b>Összesen (${rows.length} fő)</b></div><div><span>Nettó normál → javasolt</span><b>${ft(tn)}</b> → <b>${ft(tb)}</b></div><div><span>Bérköltség normál → javasolt</span><b>${ft(cn)}</b> → <b>${ft(cb)}</b></div><div><span>Megtakarítás / hó</span><b>${ft(cn-cb)}</b></div><div><span>Nettó változás / hó</span><b>${sft(tb-tn)}</b></div></div>`:'';
+  $('sum').innerHTML=`<div><b>${ft(cn)}</b><span>havi bérköltség EKHO nélkül</span></div><div><b>${ft(cb)}</b><span>havi bérköltség javasolt módokkal</span></div><div class="hl"><b>${ft((cn-cb)*12)}</b><span>éves munkáltatói megtakarítás</span></div><div><b>${sft((tb-tn)*12)}</b><span>éves többlet nettó a munkatársaknál</span></div>`+(flag?`<p class="warn" style="grid-column:1/-1">Legalább egy munkatárs éves EKHO-alapja meghaladja a 60 millió Ft-ot.</p>`:'');
   try{localStorage.setItem('berkalk2027team2',JSON.stringify(rows))}catch(e){}
 }
-$('szFilter').addEventListener('change',e=>{flt=e.target.value;renderTeam()});
-$('team').addEventListener('change',e=>{const el=e.target,c=el.closest('tr[data-i]');if(!c||!el.dataset.k)return;const x=rows[+c.dataset.i],k=el.dataset.k;
+$('team').addEventListener('change',e=>{const el=e.target,c=el.closest('article[data-i]');if(!c||!el.dataset.k)return;const x=rows[+c.dataset.i],k=el.dataset.k;
   const oe=x.elt,ok=x.kedv;
-  if(k==='ek'){x.j=el.value!=='none';x.em=el.value==='none'?'auto':el.value;if(!x.j)x.f=false}
-  else if(el.type==='checkbox')x[k]=el.checked;else if(el.type==='number'){const v=+el.value||0;x[k]=k==='g'?Math.max(0,v):k==='share'?Math.min(100,Math.max(0,v)):k==='hours'?Math.min(48,Math.max(1,r(v)||40)):Math.max(0,r(v))}else x[k]=el.value;
-  if(k==='elt'&&ok===oe)x.kedv=x.elt;if(k==='kedv'&&x.kedv>x.elt)x.elt=x.kedv;if(x.kedv>x.elt)x.kedv=x.elt;if(x.bet>x.kedv)x.bet=x.kedv;
+  if(el.type==='checkbox')x[k]=el.checked;else if(el.type==='number'){const v=+el.value||0;x[k]=k==='g'?Math.max(0,v):k==='share'?Math.min(100,Math.max(0,v)):k==='hours'?Math.min(48,Math.max(1,r(v)||40)):Math.max(0,r(v))}else x[k]=el.value;
+  if(k==='j'&&!x.j)x.f=false;if(k==='elt'&&ok===oe)x.kedv=x.elt;if(k==='kedv'&&x.kedv>x.elt)x.elt=x.kedv;if(x.kedv>x.elt)x.kedv=x.elt;if(x.bet>x.kedv)x.bet=x.kedv;
   schedTeam()});
-$('team').addEventListener('click',e=>{const o=e.target.closest('[data-op]');if(o){const i=+o.dataset.op;openSet.has(i)?openSet.delete(i):openSet.add(i);renderTeam();return}
-  const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;rows.splice(i,1);const s2=[...openSet].filter(v=>v!==i).map(v=>v>i?v-1:v);openSet.clear();s2.forEach(v=>openSet.add(v));renderTeam()});
-$('addRow').addEventListener('click',()=>{rows.push(NEWROW());openSet.add(rows.length-1);flt='';renderTeam()});
-$('resetRows').addEventListener('click',()=>{rows=[];openSet.clear();flt='';renderTeam()});
-/* ---- importálás (.xlsx / .csv) – csak a böngészőben ---- */
-async function unzipEntries(buf){
-  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
-  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
-  if(e<0)throw new Error('Nem érvényes .xlsx fájl.');
-  const n=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const out={};const td=new TextDecoder();
-  for(let k=0;k<n;k++){const meth=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),fl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
-    const name=td.decode(u8.subarray(o+46,o+46+fl));o+=46+fl+xl+cl;
-    out[name]=async()=>{const lfl=dv.getUint16(lo+26,true),lxl=dv.getUint16(lo+28,true),st=lo+30+lfl+lxl,data=u8.slice(st,st+cs);
-      if(meth===0)return td.decode(data);
-      const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()}}
-  return out;
-}
-const colIdx=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
-async function readXlsx(buf){
-  const z=await unzipEntries(buf),P=new DOMParser();let ss=[];
-  if(z['xl/sharedStrings.xml']){const d=P.parseFromString(await z['xl/sharedStrings.xml'](),'application/xml');ss=[...d.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''))}
-  let sheet='xl/worksheets/sheet1.xml';if(!z[sheet])sheet=Object.keys(z).find(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k));
-  const d=P.parseFromString(await z[sheet](),'application/xml');const rowsOut=[];
-  for(const r of d.getElementsByTagName('row')){const a=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];
-      let val=v?v.textContent:is?is.textContent:'';if(t==='s')val=ss[+val]??'';a[colIdx(c.getAttribute('r'))]=val}
-    rowsOut.push(a)}
-  return rowsOut;
-}
-function readCsv(txt){const sep=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
-  return txt.split(/\r?\n/).map(l=>{const a=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q){a.push(cur);cur=''}else cur+=ch}a.push(cur);return a})}
-const SZNEV={'103':'103','104':'104 – Vízilabda','106':'106 – Kézilabda','109':'109 – Röplabda','113':'113 – Kosárlabda','119':'119 – Vívás','303':'303','400':'400 – Központ'};
-const toNum=v=>{if(v==null)return NaN;const s=String(v).replace(/\s|Ft/gi,'').replace(',','.');return /^-?\d+(\.\d+)?$/.test(s)?+s:NaN};
-function importRows(tab){
-  const low=v=>String(v??'').toLowerCase().trim();let h=-1,ci={};
-  for(let i=0;i<Math.min(tab.length,15)&&h<0;i++){const r=tab[i]||[];const f=re=>r.findIndex(c=>re.test(low(c)));
-    const n=f(/név|neve|munkatárs|megbízott|dolgozó/),g=f(/összeg|bruttó|díj|bér/);if(n>=0&&g>=0){h=i;ci={n,g,sz:f(/szakoszt|költséghely|szervezeti/),j:f(/jogviszony/)}}}
-  if(h<0)throw new Error('Nem találtam név és összeg oszlopot az első 15 sorban.');
-  const def=$('impJog').value,ek=$('impEkho').checked,seen=new Map(),out=[],skip=[];
-  for(const r of tab.slice(h+1)){if(!r)continue;const nm=String(r[ci.n]??'').trim();if(!nm)continue;const g=toNum(r[ci.g]);
-    if(!(g>0)){skip.push(nm);continue}
-    let jog=def;if(ci.j>=0){const j=low(r[ci.j]);if(/megbíz/.test(j))jog='mb';else if(/nyugd/.test(j))jog='ny';else if(/munkav/.test(j))jog='mv'}
-    let sz=ci.sz>=0?String(r[ci.sz]??'').trim().replace(/\.0$/,''):'';sz=SZNEV[sz]||sz;
-    const key=nm+'|'+sz;if(seen.has(key)){seen.get(key).g+=g;continue}
-    const x={...NEWROW(),n:nm,sz,g:Math.round(g),jog,j:ek,hours:40};seen.set(key,x);out.push(x)}
-  return {out,skip};
-}
-$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const msg=$('impMsg');
-  try{let tab;if(/\.csv$/i.test(f.name))tab=readCsv(await f.text());else if(/\.xlsx$/i.test(f.name))tab=await readXlsx(await f.arrayBuffer());else throw new Error('Csak .xlsx vagy .csv fájl olvasható be (a régi .xls-t mentse el .xlsx-ként).');
-    const {out,skip}=importRows(tab);if(!out.length)throw new Error('Nem találtam összeggel rendelkező sort.');
-    if($('impReplace').checked){rows=[];openSet.clear()}rows.push(...out);renderTeam();
-    msg.textContent=`${out.length} sor beolvasva (${ft(out.reduce((a,x)=>a+x.g,0))}/hó).`+(skip.length?` Kihagyva, mert nincs összege: ${skip.join(', ')}.`:'');
-  }catch(err){msg.textContent='Hiba: '+err.message}
-  e.target.value=''});
+$('team').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;const i=+d.dataset.i;d.open?openSet.add(i):openSet.delete(i)},true);
+$('team').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;rows.splice(i,1);const s2=[...openSet].filter(v=>v!==i).map(v=>v>i?v-1:v);openSet.clear();s2.forEach(v=>openSet.add(v));renderTeam()});
+$('addRow').addEventListener('click',()=>{rows.push(NEWROW());openSet.add(rows.length-1);renderTeam()});
+$('resetRows').addEventListener('click',()=>{rows=[];openSet.clear();renderTeam()});
 
 
 /* ---- mentés, események ---- */
@@ -622,7 +563,7 @@ function save(p){try{localStorage.setItem('berkalk2027',JSON.stringify({...p,dir
 try{const p=JSON.parse(localStorage.getItem('berkalk2027')||'null');if(p){ids.forEach(i=>{const e=$(i);if(!e||p[i]===undefined)return;if(e.type==='checkbox')e.checked=!!p[i];else e.value=p[i]});
   for(const [n,v] of [['mother',p.mother],['emode',p.emode]]){const el=document.querySelector(`input[name=${n}][value="${v}"]`);if(el)el.checked=true}
   if(p.dir==='n')dir='n'}}catch(e){}
-try{const t=JSON.parse(localStorage.getItem('berkalk2027team2')||'null');if(Array.isArray(t))rows=t.map(norm)}catch(e){}
+try{if(localStorage.getItem('berkalk2027teamv')!=='egyesevel'){localStorage.removeItem('berkalk2027team2');localStorage.setItem('berkalk2027teamv','egyesevel')}const t=JSON.parse(localStorage.getItem('berkalk2027team2')||'null');if(Array.isArray(t))rows=t.map(norm)}catch(e){}
 function setDir(d){dir=d;$('dirG').setAttribute('aria-pressed',d==='g');$('dirN').setAttribute('aria-pressed',d==='n');$('grossBox').hidden=d!=='g';$('netBox').hidden=d!=='n';$('presets').hidden=d!=='g';render()}
 $('dirG').addEventListener('click',()=>setDir('g'));$('dirN').addEventListener('click',()=>setDir('n'));
 const erSync=()=>{$('erateWarn').hidden=!($('jog').value!=='ny'&&$('erate').value==='0.095')};
@@ -632,21 +573,17 @@ $('jog').addEventListener('change',()=>{$('erate').value=$('jog').value==='ny'?'
 $('form').addEventListener('input',()=>{render();schedTeam()});$('form').addEventListener('change',()=>{render();schedTeam()});
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('gross').value=b.dataset.v;render()});
 setDir(dir);renderTeam();
-window.__loadTeam=(arr,msg)=>{rows=arr.map(norm);openSet.clear();if($('szho')){$('szho').checked=false;render()}renderTeam();$('impMsg').textContent=msg};
 }
 </script>
 <script>
 {
-const ENC={"s":"xtfei1VpBgzLozLY5+22uw==","i":"zwC3fSI/P3/3JMti","c":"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","n":600000};
+const ENC={"s":"AKzwA0x//C1d6iTFfePUfw==","i":"6TkNAtFRA781ojgu","c":"TNXx6cP6Bbz9E3SCwpSepGlJDT3nfMmP","n":600000};
 const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));let DATA=null;
 async function unlock(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(ENC.s),iterations:ENC.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(ENC.i)},key,b64(ENC.c));return JSON.parse(new TextDecoder().decode(pt))}
-const load=()=>{const sum=DATA.rows.reduce((a,x)=>a+x.g,0);window.__loadTeam(DATA.rows,`${DATA.title}: ${DATA.rows.length} sor betöltve (${new Intl.NumberFormat('hu-HU').format(sum)} Ft/hó). A szakképzési hozzájárulást kikapcsoltam (civil szervezet).`)};
 document.getElementById('lockForm').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('lockBtn'),err=document.getElementById('lockErr');btn.disabled=true;btn.textContent='Ellenőrzés…';err.textContent='';
   try{DATA=await unlock(document.getElementById('lockPw').value);document.documentElement.classList.remove('locked');document.getElementById('lock').remove();
-    const b=document.getElementById('mafcLoad');b.hidden=false;b.addEventListener('click',load);
-    let have=[];try{have=JSON.parse(localStorage.getItem('berkalk2027team2')||'[]')}catch(x){}if(!have.length)load();
   }catch(x){err.textContent='Hibás jelszó.';btn.disabled=false;btn.textContent='Belépés'}});
 document.getElementById('lockPw').focus();
 }
